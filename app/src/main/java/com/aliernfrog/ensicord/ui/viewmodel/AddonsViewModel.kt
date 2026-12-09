@@ -50,7 +50,8 @@ class AddonsViewModel(
                         all.add(Addon(
                             data = AddonJSON(
                                 meta = it.copy(repo = repo)
-                            )
+                            ),
+                            isPartial = true
                         ))
                     }
                 } catch (e: Exception) {
@@ -63,14 +64,37 @@ class AddonsViewModel(
         isFetching = false
     }
 
+    suspend fun fetchFullAddon(url: String): Addon? {
+        return withContext(Dispatchers.IO) {
+            try {
+                val content = URL(url).readText()
+                val json = gson.fromJson(content, AddonJSON::class.java)
+                Addon(json)
+            } catch (e: Exception) {
+                Log.e(TAG, "fetchFullAddon: failed to fetch full addon: $url", e)
+                null
+            }
+        }
+    }
+
     suspend fun applyAddon(addon: Addon) {
         if (addon.meta.type != AddonType.Behavior) return topToastState.showErrorToast(
             "${addon.meta.type.name} addons are not yet implemented"
         )
-        chatState.applyBehaviorAddon(addon)
+
+        val fullAddon = if (addon.isPartial) {
+            topToastState.showToast(
+                text = contextUtils.getString(R.string.settings_addons_fetching)
+                    .format(addon.meta.name)
+            )
+            fetchFullAddon(addon.url)
+                ?: return topToastState.showErrorToast(R.string.settings_addons_fetching_failed)
+        } else addon
+
+        chatState.applyAddon(fullAddon)
         topToastState.showSuccessToast(
             text = contextUtils.getString(R.string.settings_addons_applied)
-                .format(addon.meta.name)
+                .format(fullAddon.meta.name)
         )
     }
 }

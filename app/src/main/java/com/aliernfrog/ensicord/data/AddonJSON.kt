@@ -12,6 +12,7 @@ data class AddonJSON(
 
 @Keep
 data class AddonMetadataJSON(
+    val id: String,
     val name: String,
     val description: String,
     val thumbnail: String? = null,

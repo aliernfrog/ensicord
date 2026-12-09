@@ -23,6 +23,7 @@ import kotlinx.coroutines.launch
 
 private val PLACEHOLDER_ADDON = Addon(AddonJSON(
     meta = AddonMetadataJSON(
+        id = "none",
         name = "None",
         description = "No behavior addon installed",
         type = AddonType.Behavior,
@@ -107,7 +108,7 @@ class ChatState(
         dispatchEvent(EnsicordEvent.MessageSent, message, channel)
     }
 
-    suspend fun applyBehaviorAddon(addon: Addon) {
+    suspend fun applyAddon(addon: Addon) {
         behaviorAddon.unload()
         behaviorAddon = addon
         behaviorAddon.load(bridge)

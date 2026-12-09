@@ -61,6 +61,8 @@
     <string name="settings_addons_thumbnail">Addon thumbnail</string>
     <string name="settings_addons_behavior">This addon changes Ensi\'s behavior</string>
     <string name="settings_addons_noAddons">No addons available</string>
+    <string name="settings_addons_fetching">Fetching addon: %s</string>
+    <string name="settings_addons_fetching_failed">Failed to fetch addon</string>
     <string name="settings_addons_applied">Applied addon: %s</string>
     <string name="settings_save">Save &amp; load</string>
     <string name="settings_save_description">Save current vocabulary and configuration or load from a save</string>

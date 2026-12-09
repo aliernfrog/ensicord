@@ -14,11 +14,12 @@ import com.dokar.quickjs.binding.function
 import kotlinx.coroutines.Dispatchers
 
 class Addon(
-    val data: AddonJSON
+    val data: AddonJSON,
+    var isPartial: Boolean = false
 ) {
     private lateinit var engine: QuickJs
     val meta = data.meta
-    val id = "${meta.repo}/${meta.name}"
+    val url = "${meta.repo}/${meta.id}"
 
     val thumbnailURL = meta.thumbnail?.let { thumbnailPath ->
         "${meta.repo}/$thumbnailPath"
@@ -28,7 +29,7 @@ class Addon(
         if (meta.type != AddonType.Behavior || data.loader.isNullOrBlank() || ::engine.isInitialized) return
         engine = QuickJs.create(Dispatchers.IO)
         val generateLogMessage: (Any) -> String = {
-            "[Addon] $id: $it"
+            "[Addon] $url: $it"
         }
 
         engine.define("console") {
