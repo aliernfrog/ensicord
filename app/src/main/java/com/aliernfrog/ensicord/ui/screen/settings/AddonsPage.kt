@@ -19,12 +19,15 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
+import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.Icon
+import androidx.compose.material3.LoadingIndicator
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.clip
@@ -33,20 +36,25 @@ import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.aliernfrog.ensicord.R
+import com.aliernfrog.ensicord.data.AddonType
 import com.aliernfrog.ensicord.impl.Addon
 import com.aliernfrog.ensicord.ui.theme.AppComponentShape
 import com.aliernfrog.ensicord.ui.viewmodel.AddonsViewModel
 import io.github.aliernfrog.shared.ui.component.AppScaffold
 import io.github.aliernfrog.shared.ui.component.AppSmallTopBarNoBlur
+import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
+@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun AddonsPage(
-    addonsViewModel: AddonsViewModel = koinViewModel(),
+    vm: AddonsViewModel = koinViewModel(),
     onNavigateBackRequest: () -> Unit
 ) {
+    val scope = rememberCoroutineScope()
+
     LaunchedEffect(Unit) {
-        addonsViewModel.fetchAddons()
+        vm.fetchAddons()
     }
 
     AppScaffold(
@@ -60,11 +68,26 @@ fun AddonsPage(
         scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     ) {
         LazyColumn(
+            horizontalAlignment = Alignment.CenterHorizontally,
             modifier = Modifier
                 .fillMaxSize()
         ) {
-            items(addonsViewModel.addons) {
-                AddonCard(it)
+            if (vm.addons.isEmpty()) item {
+                if (vm.isFetching) LoadingIndicator(
+                    modifier = Modifier.padding(16.dp)
+                ) else Text(
+                    text = stringResource(R.string.settings_addons_noAddons),
+                    modifier = Modifier.padding(16.dp)
+                )
+            }
+
+            items(vm.addons) {
+                AddonCard(
+                    addon = it,
+                    onApplyRequest = {
+                        scope.launch { vm.applyAddon(it) }
+                    }
+                )
             }
 
             item {
@@ -75,7 +98,10 @@ fun AddonsPage(
 }
 
 @Composable
-private fun AddonCard(addon: Addon) {
+private fun AddonCard(
+    addon: Addon,
+    onApplyRequest: () -> Unit
+) {
     val uriHandler = LocalUriHandler.current
     Card(
         modifier = Modifier
@@ -89,7 +115,7 @@ private fun AddonCard(addon: Addon) {
             containerColor = MaterialTheme.colorScheme.surfaceContainer,
             contentColor = MaterialTheme.colorScheme.onSurface
         ),
-        onClick = { /* TODO */ }
+        onClick = onApplyRequest
     ) {
         Column(
             modifier = Modifier.padding(
@@ -98,7 +124,7 @@ private fun AddonCard(addon: Addon) {
             )
         ) {
             Row(
-                modifier = Modifier.padding(bottom = 8.dp),
+                modifier = Modifier.padding(bottom = 2.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 addon.thumbnailURL?.let { thumbnailURL ->
@@ -119,6 +145,11 @@ private fun AddonCard(addon: Addon) {
             Text(
                 text = addon.meta.description,
                 style = MaterialTheme.typography.bodyMedium
+            )
+
+            if (addon.meta.type == AddonType.Behavior) Text(
+                text = stringResource(R.string.settings_addons_behavior),
+                style = MaterialTheme.typography.labelSmall
             )
 
             addon.meta.authors?.let { authors ->

@@ -10,4 +10,8 @@ data class Channel(
     val readOnly: Boolean = false,
     val chatInput: MutableState<String> = mutableStateOf(""),
     val messages: SnapshotStateList<Message> = mutableStateListOf()
-)
+) {
+    fun asJSObject() = """
+        { name: "$name", readOnly: $readOnly }
+    """.trimIndent()
+}

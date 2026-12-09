@@ -14,11 +14,12 @@ compose-material-icons = "1.7.8"
 compose-material3 = "1.5.0"
 
 aboutlibraries = "15.3.0"
-coil = "3.6.3"
+coil = "3.7.0"
 ensi = "2.0.0-alpha02"
 gson = "2.15.0"
 koin = "4.2.2"
 pftool-shared = "3c470100a3"
+quickjs-kt = "1.1.3"
 toptoast = "2.2.0-alpha04"
 zoomable = "2.17.0"
 
@@ -49,6 +50,7 @@ ensi = { group = "com.github.aliernfrog", name = "ensi-generation-kt", version.r
 gson = { group = "com.google.code.gson", name = "gson", version.ref = "gson" }
 koin = { group = "io.insert-koin", name = "koin-androidx-compose", version.ref = "koin" }
 pftool-shared-base = { group = "com.github.aliernfrog.pf-tool", name = "shared", version.ref = "pftool-shared" }
+quickjs-kt = { group = "io.github.dokar3", name = "quickjs-kt", version.ref = "quickjs-kt" }
 toptoast = { group = "com.github.aliernfrog", name = "top-toast-compose", version.ref = "toptoast" }
 zoomable = { group = "net.engawapg.lib", name = "zoomable", version.ref = "zoomable" }
 

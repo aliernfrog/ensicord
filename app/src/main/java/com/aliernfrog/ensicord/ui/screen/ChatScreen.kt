@@ -31,6 +31,7 @@ import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
 import androidx.compose.foundation.text.BasicTextField
+import androidx.compose.foundation.text.input.TextFieldState
 import androidx.compose.foundation.verticalScroll
 import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.automirrored.rounded.Send
@@ -216,29 +217,31 @@ fun ChatScreen(
         },
         drawerState = vm.drawerState
     ) {
-        ChatPanel()
+        ChatPanel(vm)
     }
 }
 
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
-private fun ChatPanel(
-    chatViewModel: ChatViewModel = koinViewModel()
-) {
+private fun ChatPanel(vm: ChatViewModel) {
     val scope = rememberCoroutineScope()
     val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
-    val lazyListLayoutInfo by remember { derivedStateOf { chatViewModel.lazyListState.layoutInfo } }
+    val lazyListLayoutInfo by remember { derivedStateOf { vm.lazyListState.layoutInfo } }
     var imeVisible by remember { mutableStateOf(false) }
 
     LaunchedEffect(Unit) {
-        chatViewModel.uiScope = scope
+        vm.uiScope = scope
+    }
+
+    LaunchedEffect(vm.chosenChannel.messages.size) {
+        vm.lazyListState.animateScrollToItem(0)
     }
 
     IMEVisibilityListener { isIMEVisible ->
         imeVisible = isIMEVisible
         if (isIMEVisible) scope.launch {
-            chatViewModel.lastMessageShownWithoutIME?.let { index ->
-                chatViewModel.lazyListState.animateScrollToItem(index)
+            vm.lastMessageShownWithoutIME?.let { index ->
+                vm.lazyListState.animateScrollToItem(index)
             }
         }
     }
@@ -253,7 +256,7 @@ private fun ChatPanel(
                         modifier = Modifier.alpha(0.92f)
                     ) {
                         Icon(Icons.Default.Tag, null)
-                        Text(chatViewModel.chosenChannel.name)
+                        Text(vm.chosenChannel.name)
                     }
                 },
                 navigationIcon = {
@@ -262,7 +265,7 @@ private fun ChatPanel(
                         contentDescription = stringResource(R.string.chat_menu),
                         tooltipPositioning = TooltipAnchorPosition.Below,
                         onClick = { scope.launch {
-                            chatViewModel.drawerState.open()
+                            vm.drawerState.open()
                         } }
                     )
                 },
@@ -278,16 +281,15 @@ private fun ChatPanel(
             ) {
                 ChatTextInput(
                     modifier = Modifier.weight(1f),
-                    value = chatViewModel.textInput,
-                    enabled = !chatViewModel.chosenChannel.readOnly,
-                    onValueChange = { chatViewModel.textInput = it }
+                    state = vm.chatInputState,
+                    enabled = !vm.chosenChannel.readOnly
                 )
-                Crossfade(targetState = chatViewModel.textInput.isNotBlank()) { enabled ->
+                Crossfade(targetState = vm.chatInputState.text.isNotBlank()) { enabled ->
                     FilledIconButtonWithTooltip(
                         icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.Send),
                         contentDescription = stringResource(R.string.chat_textInput_send),
                         onClick = {
-                            chatViewModel.sendMessageFromUserInput()
+                            vm.sendMessageFromUserInput()
                         },
                         colors = IconButtonDefaults.filledIconButtonColors(
                             containerColor = MaterialTheme.colorScheme.primary,
@@ -302,7 +304,7 @@ private fun ChatPanel(
         },
         floatingActionButton = {
             AnimatedVisibility(
-                visible = !chatViewModel.lazyListState.isAtBeginning(),
+                visible = !vm.lazyListState.isAtBeginning(),
                 modifier = Modifier.padding(16.dp).offset(x = 16.dp, y = 16.dp),
                 enter = fadeIn() + slideInVertically(),
                 exit = fadeOut() + slideOutVertically()
@@ -310,7 +312,7 @@ private fun ChatPanel(
                 SmallFloatingActionButton(
                     onClick = { scope.launch {
                         // BUG: this causes top app bar to not change color when scrolling
-                        chatViewModel.lazyListState.animateScrollToItem(0)
+                        vm.lazyListState.animateScrollToItem(0)
                     } },
                     shape = RoundedCornerShape(12.dp),
                     containerColor = MaterialTheme.colorScheme.surfaceContainer,
@@ -329,13 +331,13 @@ private fun ChatPanel(
     ) { paddingValues ->
         LazyColumn(
             modifier = Modifier.padding(paddingValues).fillMaxSize(),
-            state = chatViewModel.lazyListState,
+            state = vm.lazyListState,
             verticalArrangement = Arrangement.aligned(Alignment.Bottom),
             reverseLayout = true
         ) {
-            itemsIndexed(chatViewModel.chosenChannel.messages.reversed()) { index, message ->
+            itemsIndexed(vm.chosenChannel.messages.reversed()) { index, message ->
                 if (!imeVisible && lazyListLayoutInfo.visibleItemsInfo.firstOrNull()?.index == index)
-                    chatViewModel.lastMessageShownWithoutIME = index
+                    vm.lastMessageShownWithoutIME = index
                 Message(
                     message = message,
                     modifier = Modifier
@@ -347,7 +349,7 @@ private fun ChatPanel(
             item {
                 Text(
                     text = stringResource(R.string.chat_beginning)
-                        .replace("{CHANNEL}", "#"+chatViewModel.chosenChannel.name),
+                        .replace("{CHANNEL}", "#"+vm.chosenChannel.name),
                     style = MaterialTheme.typography.headlineSmallEmphasized,
                     modifier = Modifier
                         .padding(12.dp)
@@ -360,8 +362,7 @@ private fun ChatPanel(
 
 @Composable
 private fun ChatTextInput(
-    value: String,
-    onValueChange: (String) -> Unit,
+    state: TextFieldState,
     modifier: Modifier = Modifier,
     enabled: Boolean = true
 ) {
@@ -374,8 +375,7 @@ private fun ChatTextInput(
         modifier = modifier
     ) {
         BasicTextField(
-            value = if (enabled) value else "",
-            onValueChange = onValueChange,
+            state = state,
             textStyle = textFieldTextStyle,
             cursorBrush = SolidColor(TextFieldDefaults.colors().cursorColor),
             enabled = enabled,
@@ -390,7 +390,7 @@ private fun ChatTextInput(
                     vertical = 8.dp
                 )
         )
-        if (value.isEmpty() || !enabled) Text(
+        if (state.text.isEmpty() || !enabled) Text(
             text = stringResource(
                 if (enabled) R.string.chat_textInput_hint else R.string.chat_isReadOnly
             ),

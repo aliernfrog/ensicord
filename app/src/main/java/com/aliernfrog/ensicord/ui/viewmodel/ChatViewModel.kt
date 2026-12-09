@@ -1,27 +1,25 @@
 package com.aliernfrog.ensicord.ui.viewmodel
 
 import androidx.compose.foundation.lazy.LazyListState
+import androidx.compose.foundation.text.input.TextFieldState
+import androidx.compose.foundation.text.input.clearText
 import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
-import com.aliernfrog.ensi.Ensi
-import com.aliernfrog.ensicord.R
 import com.aliernfrog.ensicord.data.Channel
-import com.aliernfrog.ensicord.data.Message
-import com.aliernfrog.ensicord.data.User
 import com.aliernfrog.ensicord.domain.AppState
+import com.aliernfrog.ensicord.domain.ChatState
 import com.aliernfrog.ensicord.util.manager.PreferenceManager
 import com.aliernfrog.toptoast.state.TopToastState
 import kotlinx.coroutines.CoroutineScope
-import kotlinx.coroutines.launch
 
 class ChatViewModel(
     private val appState: AppState,
+    private val chatState: ChatState,
     val topToastState: TopToastState,
     val prefs: PreferenceManager
 ) : ViewModel() {
@@ -30,69 +28,34 @@ class ChatViewModel(
     val navigationBackStack
         get() = appState.navigationBackStack
 
-    val responseGenerator = Ensi(types = listOf(), schemes = listOf())
     val lazyListState = LazyListState()
     val drawerState = DrawerState(initialValue = DrawerValue.Closed)
+    val chatInputState = TextFieldState()
 
-    private val ensi = User(
-        id = "ensi",
-        name = "Ensi",
-        avatarModel = R.drawable.ensi
-    )
-    var user by mutableStateOf(User(
-        id = "user",
-        name = prefs.userName.value,
-        avatarModel = R.drawable.user
-    ))
+    val channels
+        get() = chatState.channels
 
-    val channels = mutableStateListOf(
-        Channel("general"),
-        Channel("offtopic"),
-        Channel("news", readOnly = true),
-        Channel("starboard", readOnly = true)
-    )
+    var user
+        get() = chatState.user
+        set(value) { chatState.user = value }
+
     var chosenChannelIndex by mutableIntStateOf(0)
     var chosenChannel: Channel
-        get() = channels[chosenChannelIndex]
-        set(value) { chosenChannelIndex = channels.indexOfFirst { it == value } }
-
-    var textInput: String
-        get() = chosenChannel.chatInput.value
-        set(value) { chosenChannel.chatInput.value = value }
+        get() = chatState.channels[chosenChannelIndex]
+        set(value) {
+            chosenChannelIndex = chatState.channels.indexOfFirst { it == value }
+        }
 
     var lastMessageShownWithoutIME by mutableStateOf<Int?>(null)
 
-    fun sendMessage(message: String, author: User, channel: Channel) {
-        if (message.isBlank()) return
-        channel.messages.add(Message(
-            author = author,
-            content = message
-        ))
-        if (channel.name == chosenChannel.name) uiScope.launch {
-            lazyListState.animateScrollToItem(0)
-        }
-    }
-
     fun sendMessageFromUserInput() {
         if (chosenChannel.readOnly) return
-        val content = textInput
-        val channel = chosenChannel
-        sendMessage(
+        val content = chatInputState.text.toString()
+        chatState.sendMessage(
             message = content,
-            author = user,
+            author = chatState.user,
             channel = chosenChannel
         )
-        textInput = ""
-        sendEnsiMessage(input = content, channel = channel)
-    }
-
-    fun sendEnsiMessage(input: String, channel: Channel) {
-        sendMessage(
-            message = responseGenerator.generate(
-                message = input
-            ),
-            author = ensi,
-            channel = channel
-        )
+        chatInputState.clearText()
     }
 }

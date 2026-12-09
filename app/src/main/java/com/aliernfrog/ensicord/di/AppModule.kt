@@ -3,6 +3,7 @@ package com.aliernfrog.ensicord.di
 import com.aliernfrog.ensicord.BuildConfig
 import com.aliernfrog.ensicord.TAG
 import com.aliernfrog.ensicord.domain.AppState
+import com.aliernfrog.ensicord.domain.ChatState
 import com.aliernfrog.ensicord.util.manager.PreferenceManager
 import com.aliernfrog.toptoast.state.TopToastState
 import com.google.gson.Gson
@@ -16,12 +17,12 @@ val appModule = module {
 
     single {
         get<PreferenceManager>().let { prefs ->
-            @Suppress("KotlinConstantConditions") VersionManager(
+            VersionManager(
                 tag = TAG,
-                appName = "LAC Tool",
+                appName = "Ensicord",
                 releasesURLPref = prefs.releasesURL,
                 debugInfoPrefs = prefs.debugInfoPrefs,
-                defaultInstallURL = "https://github.com/aliernfrog/lac-tool",
+                defaultInstallURL = "https://github.com/aliernfrog/ensicord",
                 buildCommit = BuildConfig.GIT_COMMIT,
                 buildBranch = BuildConfig.GIT_BRANCH,
                 buildHasLocalChanges = BuildConfig.GIT_LOCAL_CHANGES,
@@ -31,6 +32,7 @@ val appModule = module {
     }
 
     singleOf(::AppState)
+    singleOf(::ChatState)
     single {
         TopToastState(
             composeView = null,

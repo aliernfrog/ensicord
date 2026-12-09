@@ -104,6 +104,7 @@ dependencies {
     implementation(libs.gson)
     implementation(libs.koin)
     implementation(libs.pftool.shared.base)
+    implementation(libs.quickjs.kt)
     implementation(libs.toptoast)
     implementation(libs.zoomable)
 
