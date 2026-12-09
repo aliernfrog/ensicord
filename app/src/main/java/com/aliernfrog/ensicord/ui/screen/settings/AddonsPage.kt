@@ -19,7 +19,6 @@ import androidx.compose.material.icons.filled.Person
 import androidx.compose.material3.AssistChip
 import androidx.compose.material3.Card
 import androidx.compose.material3.CardDefaults
-import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.Text
@@ -38,10 +37,9 @@ import com.aliernfrog.ensicord.impl.Addon
 import com.aliernfrog.ensicord.ui.theme.AppComponentShape
 import com.aliernfrog.ensicord.ui.viewmodel.AddonsViewModel
 import io.github.aliernfrog.shared.ui.component.AppScaffold
-import io.github.aliernfrog.shared.ui.component.AppSmallTopBar
+import io.github.aliernfrog.shared.ui.component.AppSmallTopBarNoBlur
 import org.koin.androidx.compose.koinViewModel
 
-@OptIn(ExperimentalMaterial3Api::class)
 @Composable
 fun AddonsPage(
     addonsViewModel: AddonsViewModel = koinViewModel(),
@@ -53,7 +51,7 @@ fun AddonsPage(
 
     AppScaffold(
         topBar = { scrollBehavior ->
-            AppSmallTopBar(
+            AppSmallTopBarNoBlur(
                 title = stringResource(R.string.settings_addons),
                 scrollBehavior = scrollBehavior,
                 onNavigationClick = onNavigateBackRequest

@@ -64,31 +64,19 @@ object SettingsConstant {
 
     val credits = listOf(
         CreditData(
-            name = "alieRN",
-            githubUsername = "aliernfrog",
-            description = R.string.settings_about_credits_dev
+            userName = "aliernfrog",
+            description = R.string.settings_about_credits_dev,
+            fetchFromGithub = true
         ),
         CreditData(
-            name = "infini0083",
-            githubUsername = "infini0083",
-            description = R.string.settings_about_credits_help
+            userName = "candycanezz",
+            description = R.string.settings_about_credits_help,
+            fetchFromGithub = true
         ),
         CreditData(
-            name = "Exi",
-            githubUsername = "Exi277",
-            description = R.string.settings_about_credits_help
-        ),
-        CreditData(
-            name = "Vendetta Manager",
-            githubUsername = "vendetta-mod",
-            description = R.string.settings_about_credits_inspiration,
-            link = "https://github.com/vendetta-mod/VendettaManager"
-        ),
-        CreditData(
-            name = "ReVanced Manager",
-            githubUsername = "ReVanced",
-            description = R.string.settings_about_credits_inspiration,
-            link = "https://github.com/ReVanced/revanced-manager"
+            userName = "Exi277",
+            description = R.string.settings_about_credits_help,
+            fetchFromGithub = true
         )
     )
 }

@@ -12,6 +12,7 @@ class PreferenceManager(context: Context) : BasePreferenceManager(
     var theme = intPreference("theme", Theme.SYSTEM.int)
     var materialYou = booleanPreference("material_you", true)
     var pitchBlack = booleanPreference("pitch_black", false)
+    var blur = booleanPreference("blur", false)
 
     var userName = stringPreference("user_name", "Somemaus")
 

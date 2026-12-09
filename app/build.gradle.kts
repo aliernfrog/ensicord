@@ -8,12 +8,16 @@ plugins {
 
 android {
     namespace = "com.aliernfrog.ensicord"
-    compileSdk = 36
+    compileSdk {
+        version = release(37) {
+            minorApiLevel = 2
+        }
+    }
 
     defaultConfig {
         applicationId = "com.aliernfrog.ensicord"
-        minSdk = 23
-        targetSdk = 36
+        minSdk = 24
+        targetSdk = 37
         versionCode = 200000
         versionName = "2.0.0-dev"
         vectorDrawables { useSupportLibrary = true }
