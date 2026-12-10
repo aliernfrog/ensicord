@@ -29,6 +29,10 @@
     <string name="chat_isReadOnly">This channel is read-only</string>
     <string name="chat_textInput_hint">Send a message..</string>
     <string name="chat_textInput_send">Send message</string>
+    <string name="chat_addon_update">Addon %s has an update available! Tap to update</string>
+    <string name="chat_addon_updating">Updating addon…</string>
+    <string name="chat_addon_updated">Updated addon: %s</string>
+    <string name="chat_addon_failedToUpdate">Failed to update addon: %s</string>
 
     <string name="reels">Reels</string>
     <string name="reels_noImages">No images were fetched from the API, it may be down</string>

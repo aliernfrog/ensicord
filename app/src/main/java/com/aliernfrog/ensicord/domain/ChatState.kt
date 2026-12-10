@@ -1,6 +1,8 @@
 package com.aliernfrog.ensicord.domain
 
 import android.util.Log
+import androidx.compose.material.icons.Icons
+import androidx.compose.material.icons.filled.Update
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
@@ -110,6 +112,7 @@ class ChatState(
                     behaviorAddon = Addon(addonJson)
                 }
                 behaviorAddon.load(bridge)
+                checkAddonUpdates()
             } catch (e: Exception) {
                 Log.e(TAG, "ChatState/init: Failed to load behavior addon ${behaviorAddon.meta}, " +
                         "restored from $appliedBehaviorAddonStr", e)
@@ -125,6 +128,36 @@ class ChatState(
             content = message
         )
         dispatchEvent(EnsicordEvent.MessageSent, message, channel)
+    }
+
+    suspend fun checkAddonUpdates() {
+        val updatedJson = behaviorAddon.checkUpdates() ?: return
+        topToastState.showToast(
+            text = contextUtils.getString(R.string.chat_addon_update)
+                .format(behaviorAddon.meta.name),
+            icon = Icons.Default.Update,
+            duration = 15000,
+            swipeToDismiss = true,
+            onToastClick = { scope.launch {
+                try {
+                    topToastState.showToast(
+                        text = R.string.chat_addon_updating,
+                        icon = Icons.Default.Update
+                    )
+                    applyAddon(Addon(updatedJson))
+                    topToastState.showSuccessToast(
+                        text = contextUtils.getString(R.string.chat_addon_updated)
+                            .format(updatedJson.meta.name)
+                    )
+                } catch (e: Exception) {
+                    Log.e(TAG, "checkAddonUpdates: Failed to update addon ${updatedJson.loader}", e)
+                    topToastState.showErrorToast(
+                        text = contextUtils.getString(R.string.chat_addon_failedToUpdate)
+                            .format(updatedJson.meta.name)
+                    )
+                }
+            } }
+        )
     }
 
     suspend fun applyAddon(addon: Addon) {

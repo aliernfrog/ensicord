@@ -62,11 +62,14 @@ class AddonsViewModel(
         isFetching = false
     }
 
-    suspend fun fetchFullAddon(url: String): Addon? {
+    suspend fun fetchFullAddon(url: String, repo: String): Addon? {
         return withContext(Dispatchers.IO) {
             try {
                 val content = URL(url).readText()
-                val json = gson.fromJson(content, AddonJSON::class.java)
+                var json = gson.fromJson(content, AddonJSON::class.java)
+                json = json.copy(
+                    meta = json.meta.copy(repo = repo)
+                )
                 Addon(json)
             } catch (e: Exception) {
                 Log.e(TAG, "fetchFullAddon: failed to fetch full addon: $url", e)
@@ -81,7 +84,7 @@ class AddonsViewModel(
                 text = contextUtils.getString(R.string.settings_addons_fetching)
                     .format(addon.meta.name)
             )
-            fetchFullAddon(addon.url)
+            fetchFullAddon(addon.url, addon.meta.repo)
                 ?: return topToastState.showErrorToast(R.string.settings_addons_fetching_failed)
         } else addon
 
