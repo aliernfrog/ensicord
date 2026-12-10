@@ -10,10 +10,8 @@ import com.aliernfrog.ensicord.R
 import com.aliernfrog.ensicord.TAG
 import com.aliernfrog.ensicord.data.AddonJSON
 import com.aliernfrog.ensicord.data.AddonMetadataJSON
-import com.aliernfrog.ensicord.data.AddonType
 import com.aliernfrog.ensicord.domain.ChatState
 import com.aliernfrog.ensicord.impl.Addon
-import com.aliernfrog.ensicord.util.extension.showSuccessToast
 import com.aliernfrog.ensicord.util.manager.PreferenceManager
 import com.aliernfrog.toptoast.state.TopToastState
 import com.google.gson.Gson
@@ -78,10 +76,6 @@ class AddonsViewModel(
     }
 
     suspend fun applyAddon(addon: Addon) {
-        if (addon.meta.type != AddonType.Behavior) return topToastState.showErrorToast(
-            "${addon.meta.type.name} addons are not yet implemented"
-        )
-
         val fullAddon = if (addon.isPartial) {
             topToastState.showToast(
                 text = contextUtils.getString(R.string.settings_addons_fetching)
@@ -92,9 +86,5 @@ class AddonsViewModel(
         } else addon
 
         chatState.applyAddon(fullAddon)
-        topToastState.showSuccessToast(
-            text = contextUtils.getString(R.string.settings_addons_applied)
-                .format(fullAddon.meta.name)
-        )
     }
 }

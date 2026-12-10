@@ -17,6 +17,7 @@
     <string name="warning">Warning</string>
     <string name="warning_error">Something went wrong</string>
     <string name="warning_error_tapToReport">Something went wrong! Tap here to report the error and view details</string>
+    <string name="warning_behaviorAddonInitFail">Failed to load behavior addon! Try re-applying it from Settings > Addons</string>
 
     <string name="info_pleaseWait">Please wait…</string>
     <string name="info_deleteQuestion">Are you sure you want to delete {NAME}?</string>
@@ -63,7 +64,8 @@
     <string name="settings_addons_noAddons">No addons available</string>
     <string name="settings_addons_fetching">Fetching addon: %s</string>
     <string name="settings_addons_fetching_failed">Failed to fetch addon</string>
-    <string name="settings_addons_applied">Applied addon: %s</string>
+    <string name="settings_addons_apply_applied">Applied addon: %s</string>
+    <string name="settings_addons_apply_failed">Failed to apply addon</string>
     <string name="settings_save">Save &amp; load</string>
     <string name="settings_save_description">Save current vocabulary and configuration or load from a save</string>
     <string name="settings_about">About</string>

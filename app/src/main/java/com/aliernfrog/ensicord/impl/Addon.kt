@@ -25,12 +25,13 @@ class Addon(
         "${meta.repo}/$thumbnailPath"
     }
 
+    val generateLogMessage: (Any) -> String = {
+        "[Addon] $url: $it"
+    }
+
     suspend fun load(bridge: AddonBridge) {
         if (meta.type != AddonType.Behavior || data.loader.isNullOrBlank() || ::engine.isInitialized) return
         engine = QuickJs.create(Dispatchers.IO)
-        val generateLogMessage: (Any) -> String = {
-            "[Addon] $url: $it"
-        }
 
         engine.define("console") {
             function("log") { args ->
@@ -52,7 +53,7 @@ class Addon(
                     val name = args.getOrNull(0)
                     if (name is String) bridge.ensi.setName(name)
                     else throw IllegalArgumentException(generateLogMessage(
-                        "Expected String in ensi.setName: ${
+                        "Expected String in ensi.setName, received: ${
                             if (name != null) name::class.java.name else null
                         }"
                     ))
@@ -121,9 +122,15 @@ class Addon(
             }
         }
 
-        engine.evaluate<Any?>(
-            "(() => { $code })()"
-        )
+        try {
+            engine.evaluate<Any?>(
+                "(() => { $code })()"
+            )
+        } catch (e: Exception) {
+            Log.e(TAG, generateLogMessage(
+                "${event.name} event listener caused an exception"
+            ), e)
+        }
     }
 
     fun unload() {

@@ -1,10 +1,12 @@
 package com.aliernfrog.ensicord.domain
 
+import android.util.Log
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import com.aliernfrog.ensicord.R
+import com.aliernfrog.ensicord.TAG
 import com.aliernfrog.ensicord.data.AddonBridge
 import com.aliernfrog.ensicord.data.AddonJSON
 import com.aliernfrog.ensicord.data.AddonMetadataJSON
@@ -14,8 +16,12 @@ import com.aliernfrog.ensicord.data.Message
 import com.aliernfrog.ensicord.data.User
 import com.aliernfrog.ensicord.enum.EnsicordEvent
 import com.aliernfrog.ensicord.impl.Addon
+import com.aliernfrog.ensicord.util.extension.showSuccessToast
 import com.aliernfrog.ensicord.util.manager.PreferenceManager
 import com.aliernfrog.toptoast.state.TopToastState
+import com.google.gson.Gson
+import io.github.aliernfrog.shared.impl.ContextUtils
+import io.github.aliernfrog.shared.util.extension.showErrorToast
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -42,8 +48,10 @@ private val PLACEHOLDER_ADDON = Addon(AddonJSON(
 ))
 
 class ChatState(
+    private val contextUtils: ContextUtils,
     private val topToastState: TopToastState,
-    prefs: PreferenceManager
+    private val prefs: PreferenceManager,
+    private val gson: Gson
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     var behaviorAddon: Addon = PLACEHOLDER_ADDON
@@ -95,7 +103,18 @@ class ChatState(
 
     init {
         scope.launch {
-            behaviorAddon.load(bridge)
+            val appliedBehaviorAddonStr = prefs.appliedBehaviorAddon.value
+            try {
+                if (appliedBehaviorAddonStr.isNotEmpty()) {
+                    val addonJson = gson.fromJson(appliedBehaviorAddonStr, AddonJSON::class.java)
+                    behaviorAddon = Addon(addonJson)
+                }
+                behaviorAddon.load(bridge)
+            } catch (e: Exception) {
+                Log.e(TAG, "ChatState/init: Failed to load behavior addon ${behaviorAddon.meta}, " +
+                        "restored from $appliedBehaviorAddonStr", e)
+                topToastState.showErrorToast(R.string.warning_behaviorAddonInitFail)
+            }
         }
     }
 
@@ -109,9 +128,26 @@ class ChatState(
     }
 
     suspend fun applyAddon(addon: Addon) {
-        behaviorAddon.unload()
-        behaviorAddon = addon
-        behaviorAddon.load(bridge)
+        try {
+            when (addon.meta.type) {
+                AddonType.Dataset -> return topToastState.showErrorToast(
+                    "Dataset addons are not yet implemented"
+                )
+                AddonType.Behavior -> {
+                    behaviorAddon.unload()
+                    behaviorAddon = addon
+                    prefs.appliedBehaviorAddon.value = gson.toJson(addon.data)
+                    behaviorAddon.load(bridge)
+                }
+            }
+            topToastState.showSuccessToast(
+                text = contextUtils.getString(R.string.settings_addons_apply_applied)
+                    .format(addon.meta.name)
+            )
+        } catch (e: Exception) {
+            Log.e(TAG, "Failed to apply addon ${addon.meta}", e)
+            topToastState.showErrorToast(R.string.settings_addons_apply_failed)
+        }
     }
 
     private fun dispatchEvent(event: EnsicordEvent, vararg args: Any) {
