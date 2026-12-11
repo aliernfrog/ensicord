@@ -1,29 +1,24 @@
 > [!WARNING]
-> Ensicord Compose is still a WIP and it is currently not feature complete.
->
-> 📥 If you want to see what Ensicord Compose aims to be, you can download the latest available version, which is **very outdated** and **partially functional**, but has a working Ensi, from [Releases](https://github.com/aliernfrog/ensicord/releases)
+> Ensicord is currently being rebuilt in Jetpack Compose and it is currently not feature complete. Existing releases are very outdated and broken.
 > 
-> ✏️ To check the progress of the rewrite, you can grab the latest build from [GitHub Actions](https://github.com/aliernfrog/ensicord/actions/workflows/commit.yml)
->
-> 📋 Check out this PR to see what is being worked on and what is finished: [#12](https://github.com/aliernfrog/ensicord/pull/12)
-
+> ✏️ To check the progress of the rewrite, you can see the TODO list on issue [#14](https://github.com/aliernfrog/ensicord/issues/14), or grab the latest build from [GitHub Actions](https://github.com/aliernfrog/ensicord/actions/workflows/commit.yml)
 
 <div align="center">
 
   <img alt="Ensicord icon" src="https://aliernfrog.github.io/icons/projects/ensicord.png" width="120px"/>
   
-  # Ensicord Compose (WIP)
+  # Ensicord (WIP)
   <a href="https://aliernfrog.github.io/ensibot">Ensi</a>, in a separate & offline app
   
   <br>
 
   <!-- [![Download (outdated)](https://img.shields.io/github/v/tag/aliernfrog/ensicord?style=for-the-badge&label=Download+(outdated))](https://github.com/aliernfrog/ensicord/releases) -->
   
-  <i style="font-size: 0.7rem;">Ensicord Compose requires at least <b>Android 6.0</b></i>
+  <i style="font-size: 0.7rem;">Ensicord Compose requires at least <b>Android 7.0</b></i>
 </div>
 
 ## 🩹 Project structure
-Ensicord Compose shares codebase with my other apps.
+Ensicord shares codebase with my other apps.
 To avoid updating the codebase for each app, shared code was moved into [this](https://github.com/aliernfrog/pf-tool/tree/main/shared) module in `pf-tool` repository.
 
 ## ⚖️ License
