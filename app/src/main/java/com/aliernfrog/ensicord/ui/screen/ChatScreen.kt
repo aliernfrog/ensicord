@@ -2,6 +2,9 @@ package com.aliernfrog.ensicord.ui.screen
 
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
+import androidx.compose.animation.animateColorAsState
+import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.core.animateDpAsState
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.animation.slideInVertically
@@ -25,6 +28,7 @@ import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
+import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.itemsIndexed
 import androidx.compose.foundation.rememberScrollState
@@ -43,7 +47,6 @@ import androidx.compose.material.icons.filled.Tag
 import androidx.compose.material.icons.filled.Theaters
 import androidx.compose.material3.ExperimentalMaterial3Api
 import androidx.compose.material3.Icon
-import androidx.compose.material3.IconButtonDefaults
 import androidx.compose.material3.LocalTextStyle
 import androidx.compose.material3.MaterialTheme
 import androidx.compose.material3.ModalDrawerSheet
@@ -55,8 +58,6 @@ import androidx.compose.material3.SmallFloatingActionButton
 import androidx.compose.material3.Text
 import androidx.compose.material3.TextFieldDefaults
 import androidx.compose.material3.TooltipAnchorPosition
-import androidx.compose.material3.TopAppBar
-import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
@@ -70,26 +71,36 @@ import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
 import androidx.compose.ui.draw.alpha
 import androidx.compose.ui.draw.clip
+import androidx.compose.ui.graphics.Brush
+import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
-import androidx.compose.ui.input.nestedscroll.nestedScroll
 import androidx.compose.ui.res.stringResource
+import androidx.compose.ui.unit.Dp
+import androidx.compose.ui.unit.DpSize
 import androidx.compose.ui.unit.dp
 import coil3.compose.AsyncImage
 import com.aliernfrog.ensicord.BuildConfig
 import com.aliernfrog.ensicord.R
+import com.aliernfrog.ensicord.ui.component.BasicIconButtonWithTooltip
 import com.aliernfrog.ensicord.ui.component.IMEVisibilityListener
 import com.aliernfrog.ensicord.ui.component.SquareButton
 import com.aliernfrog.ensicord.ui.component.chat.Message
-import com.aliernfrog.ensicord.ui.theme.AppComponentShape
+import com.aliernfrog.ensicord.ui.theme.AppRoundnessSize
 import com.aliernfrog.ensicord.ui.viewmodel.ChatViewModel
 import com.aliernfrog.ensicord.util.AppSettingsDestination
 import com.aliernfrog.ensicord.util.Destination
 import com.aliernfrog.ensicord.util.extension.isAtBeginning
-import io.github.aliernfrog.shared.ui.component.FilledIconButtonWithTooltip
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.HazeState
+import dev.chrisbanes.haze.blur.HazeBlurStyle
+import dev.chrisbanes.haze.blur.material3.Material3
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import io.github.aliernfrog.shared.ui.component.HorizontalSegmentor
 import io.github.aliernfrog.shared.ui.component.IconButtonWithTooltip
 import io.github.aliernfrog.shared.ui.screen.settings.SettingsDestination
+import io.github.aliernfrog.shared.util.toggledHazeBlur
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
@@ -224,10 +235,23 @@ fun ChatScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ChatPanel(vm: ChatViewModel) {
+    val hazeState = rememberHazeState()
     val scope = rememberCoroutineScope()
-    val scrollBehavior = TopAppBarDefaults.pinnedScrollBehavior()
     val lazyListLayoutInfo by remember { derivedStateOf { vm.lazyListState.layoutInfo } }
     var imeVisible by remember { mutableStateOf(false) }
+
+    val surfaceColor = MaterialTheme.colorScheme.surface
+    val edgeGradientColors = listOf(
+        surfaceColor, surfaceColor.copy(alpha = 0.9f), Color.Transparent
+    )
+
+    @Composable
+    fun blurStyleWithRadius(radius: Dp): HazeBlurStyle = HazeBlurStyle.Material3 {
+        blurRadius(radius)
+    }
+
+    val topBlurStyle = blurStyleWithRadius(6.dp)
+    val bottomBlurStyle = blurStyleWithRadius(10.dp)
 
     LaunchedEffect(Unit) {
         vm.uiScope = scope
@@ -248,56 +272,115 @@ private fun ChatPanel(vm: ChatViewModel) {
     
     Scaffold(
         topBar = {
-            TopAppBar(
-                title = {
-                    Row(
-                        verticalAlignment = Alignment.CenterVertically,
-                        horizontalArrangement = Arrangement.spacedBy(2.dp),
-                        modifier = Modifier.alpha(0.92f)
-                    ) {
-                        Icon(Icons.Default.Tag, null)
-                        Text(vm.chosenChannel.name)
-                    }
-                },
-                navigationIcon = {
-                    IconButtonWithTooltip(
-                        icon = rememberVectorPainter(Icons.Default.Menu),
-                        contentDescription = stringResource(R.string.chat_menu),
-                        tooltipPositioning = TooltipAnchorPosition.Below,
-                        onClick = { scope.launch {
-                            vm.drawerState.open()
-                        } }
+            Row(
+                verticalAlignment = Alignment.CenterVertically,
+                horizontalArrangement = Arrangement.spacedBy(8.dp),
+                modifier = Modifier
+                    .fillMaxWidth()
+                    .background(Brush.verticalGradient(
+                        colors = edgeGradientColors
+                    ))
+                    .padding(
+                        start = 12.dp, end = 12.dp, top = 16.dp
                     )
-                },
-                scrollBehavior = scrollBehavior
-            )
+                    .statusBarsPadding()
+            ) {
+                BasicIconButtonWithTooltip(
+                    icon = rememberVectorPainter(Icons.Default.Menu),
+                    contentDescription = stringResource(R.string.chat_menu),
+                    tooltipPositioning = TooltipAnchorPosition.Below,
+                    containerColor = Color.Transparent,
+                    contentColor = MaterialTheme.colorScheme.onSurface,
+                    containerSize = DpSize(48.dp, 48.dp),
+                    onClick = { scope.launch {
+                        vm.drawerState.open()
+                    } },
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .toggledHazeBlur(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            containerOpacity = 0.7f,
+                            input = HazeInput.Backdrop(hazeState),
+                            style = topBlurStyle
+                        )
+                )
+                Row(
+                    verticalAlignment = Alignment.CenterVertically,
+                    modifier = Modifier
+                        .clip(CircleShape)
+                        .height(48.dp)
+                        .toggledHazeBlur(
+                            containerColor = MaterialTheme.colorScheme.surfaceContainerHighest,
+                            containerOpacity = 0.7f,
+                            input = HazeInput.Backdrop(hazeState),
+                            style = topBlurStyle
+                        )
+                        .padding(
+                            start = 12.dp, end = 16.dp
+                        )
+                ) {
+                    Icon(
+                        imageVector = Icons.Default.Tag,
+                        contentDescription = null,
+                        modifier = Modifier.padding(end = 4.dp)
+                    )
+                    Text(
+                        text = vm.chosenChannel.name,
+                        color = MaterialTheme.colorScheme.onSurface,
+                        style = MaterialTheme.typography.titleLarge
+                    )
+                }
+            }
         },
         bottomBar = {
             Row(
                 modifier = Modifier
+                    .background(Brush.verticalGradient(
+                        colors = edgeGradientColors.reversed()
+                    ))
                     .navigationBarsPadding()
-                    .imePadding(),
+                    .imePadding()
+                    .padding(horizontal = 12.dp),
                 verticalAlignment = Alignment.CenterVertically
             ) {
                 ChatTextInput(
-                    modifier = Modifier.weight(1f),
                     state = vm.chatInputState,
-                    enabled = !vm.chosenChannel.readOnly
+                    hazeState = hazeState,
+                    blurStyle = bottomBlurStyle,
+                    enabled = !vm.chosenChannel.readOnly,
+                    modifier = Modifier.weight(1f)
                 )
+
+                Spacer(Modifier.width(4.dp))
+
                 Crossfade(targetState = vm.chatInputState.text.isNotBlank()) { enabled ->
-                    FilledIconButtonWithTooltip(
+                    val containerColor by animateColorAsState(
+                        if (enabled) MaterialTheme.colorScheme.primary
+                        else MaterialTheme.colorScheme.surfaceContainer
+                    )
+                    val contentColor by animateColorAsState(
+                        if (enabled) MaterialTheme.colorScheme.onPrimary
+                        else MaterialTheme.colorScheme.onSurface
+                    )
+
+                    BasicIconButtonWithTooltip(
                         icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.Send),
                         contentDescription = stringResource(R.string.chat_textInput_send),
+                        containerColor = Color.Transparent,
+                        contentColor = contentColor,
+                        enabled = enabled,
+                        containerSize = DpSize(44.dp, 44.dp),
                         onClick = {
                             vm.sendMessageFromUserInput()
                         },
-                        colors = IconButtonDefaults.filledIconButtonColors(
-                            containerColor = MaterialTheme.colorScheme.primary,
-                            contentColor = MaterialTheme.colorScheme.onPrimary,
-                            disabledContainerColor = MaterialTheme.colorScheme.surfaceContainer,
-                            disabledContentColor = MaterialTheme.colorScheme.onSurface.copy(alpha = 0.3f)
-                        ),
-                        enabled = enabled
+                        modifier = Modifier
+                            .clip(CircleShape)
+                            .toggledHazeBlur(
+                                containerColor = containerColor,
+                                containerOpacity = 0.9f,
+                                input = HazeInput.Backdrop(hazeState),
+                                style = bottomBlurStyle
+                            )
                     )
                 }
             }
@@ -311,7 +394,6 @@ private fun ChatPanel(vm: ChatViewModel) {
             ) {
                 SmallFloatingActionButton(
                     onClick = { scope.launch {
-                        // BUG: this causes top app bar to not change color when scrolling
                         vm.lazyListState.animateScrollToItem(0)
                     } },
                     shape = RoundedCornerShape(12.dp),
@@ -326,15 +408,21 @@ private fun ChatPanel(vm: ChatViewModel) {
             }
         },
         modifier = Modifier
+            .imePadding()
             .fillMaxSize()
-            .nestedScroll(scrollBehavior.nestedScrollConnection)
     ) { paddingValues ->
         LazyColumn(
-            modifier = Modifier.padding(paddingValues).fillMaxSize(),
             state = vm.lazyListState,
             verticalArrangement = Arrangement.aligned(Alignment.Bottom),
-            reverseLayout = true
+            reverseLayout = true,
+            modifier = Modifier
+                .fillMaxSize()
+                .hazeSource(hazeState)
         ) {
+            item {
+                Spacer(Modifier.height(paddingValues.calculateTopPadding()))
+            }
+
             itemsIndexed(vm.chosenChannel.messages.reversed()) { index, message ->
                 if (!imeVisible && lazyListLayoutInfo.visibleItemsInfo.firstOrNull()?.index == index)
                     vm.lastMessageShownWithoutIME = index
@@ -343,6 +431,9 @@ private fun ChatPanel(vm: ChatViewModel) {
                     modifier = Modifier
                         .fillMaxWidth()
                         .combinedClickable { /* TODO */ }
+                        .padding(
+                            horizontal = 12.dp
+                        )
                 )
             }
 
@@ -352,9 +443,15 @@ private fun ChatPanel(vm: ChatViewModel) {
                         .replace("{CHANNEL}", "#"+vm.chosenChannel.name),
                     style = MaterialTheme.typography.headlineSmallEmphasized,
                     modifier = Modifier
-                        .padding(12.dp)
+                        .padding(16.dp)
                         .padding(bottom = 56.dp)
                 )
+            }
+
+            item {
+                Spacer(Modifier.padding(
+                    bottom = paddingValues.calculateBottomPadding()
+                ))
             }
         }
     }
@@ -363,16 +460,39 @@ private fun ChatPanel(vm: ChatViewModel) {
 @Composable
 private fun ChatTextInput(
     state: TextFieldState,
+    hazeState: HazeState,
+    blurStyle: HazeBlurStyle,
+    enabled: Boolean,
     modifier: Modifier = Modifier,
-    enabled: Boolean = true
 ) {
     val textFieldContainerColor = MaterialTheme.colorScheme.surfaceContainer
     val textFieldTextStyle = LocalTextStyle.current.copy(
         color = contentColorFor(textFieldContainerColor)
     )
+
+    val isMultiLine = remember(state.text) {
+        state.text.contains("\n")
+    }
+    val roundness by animateDpAsState(
+        if (isMultiLine) AppRoundnessSize else 500.dp
+    )
+
     Box(
         contentAlignment = Alignment.CenterStart,
         modifier = modifier
+            .fillMaxWidth()
+            .heightIn(max = 200.dp)
+            .clip(RoundedCornerShape(roundness))
+            .toggledHazeBlur(
+                containerColor = textFieldContainerColor,
+                containerOpacity = 0.8f,
+                input = HazeInput.Backdrop(hazeState),
+                style = blurStyle
+            )
+            .padding(
+                horizontal = 16.dp,
+                vertical = 12.dp
+            )
     ) {
         BasicTextField(
             state = state,
@@ -380,24 +500,16 @@ private fun ChatTextInput(
             cursorBrush = SolidColor(TextFieldDefaults.colors().cursorColor),
             enabled = enabled,
             modifier = Modifier
+                .animateContentSize()
                 .fillMaxWidth()
                 .heightIn(max = 200.dp)
-                .padding(4.dp)
-                .clip(AppComponentShape)
-                .background(textFieldContainerColor)
-                .padding(
-                    horizontal = 16.dp,
-                    vertical = 8.dp
-                )
         )
         if (state.text.isEmpty() || !enabled) Text(
             text = stringResource(
                 if (enabled) R.string.chat_textInput_hint else R.string.chat_isReadOnly
             ),
             style = textFieldTextStyle,
-            modifier = Modifier
-                .padding(start = 20.dp)
-                .alpha(0.7f)
+            modifier = Modifier.alpha(0.7f)
         )
     }
 }

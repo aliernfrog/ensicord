@@ -29,6 +29,7 @@ import com.aliernfrog.toptoast.component.TopToastHost
 import io.github.aliernfrog.shared.ui.component.util.AppContainer
 import io.github.aliernfrog.shared.ui.component.util.InsetsObserver
 import io.github.aliernfrog.shared.ui.screen.settings.SettingsDestination
+import io.github.aliernfrog.shared.util.LocalBlurEnabledValue
 import io.github.aliernfrog.shared.util.LocalSharedString
 import org.koin.androidx.viewmodel.ext.android.getViewModel
 
@@ -54,7 +55,8 @@ class MainActivity : AppCompatActivity() {
 
             AppTheme {
                 CompositionLocalProvider(
-                    LocalSharedString provides sharedString
+                    LocalSharedString provides sharedString,
+                    LocalBlurEnabledValue provides vm.prefs.blur.value
                 ) {
                     App(vm)
                 }

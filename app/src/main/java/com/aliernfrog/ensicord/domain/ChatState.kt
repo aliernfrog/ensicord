@@ -53,7 +53,9 @@ class ChatState(
     private val topToastState: TopToastState,
     private val prefs: PreferenceManager
 ) {
+    lateinit var uiScope: CoroutineScope
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
+
     var behaviorAddon: Addon = PLACEHOLDER_ADDON
         private set
 
@@ -119,8 +121,8 @@ class ChatState(
         }
     }
 
-    fun sendMessage(message: String, author: User, channel: Channel) {
-        if (message.isBlank()) return
+    fun sendMessage(message: String, author: User, channel: Channel) = uiScope.launch {
+        if (message.isBlank()) return@launch
         val message = Message(
             author = author,
             content = message

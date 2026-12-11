@@ -20,8 +20,6 @@ val sharedString = SharedString(
     warningError = R.string.warning_error,
     warningErrorTapToReport = R.string.warning_error_tapToReport,
 
-
-
     mediaOverlayGuide = R.string.mediaOverlay_guide,
     mediaOverlayGuideToggleOverlay = R.string.mediaOverlay_guide_toggleOverlay,
     mediaOverlayGuideToggleZoom = R.string.mediaOverlay_guide_toggleZoom,
@@ -61,9 +59,9 @@ val sharedString = SharedString(
     settingsAppearanceColorsMaterialYouUnavailable = R.string.settings_appearance_materialYou_unavailable,
     settingsAppearanceColorsPitchBlack = R.string.settings_appearance_pitchBlack,
     settingsAppearanceColorsPitchBlackDescription = R.string.settings_appearance_pitchBlack_description,
-    settingsAppearanceEffects = R.string.settings_appearance,
-    settingsAppearanceEffectsBlur = R.string.settings_appearance,
-    settingsAppearanceEffectsBlurDescription = R.string.settings_appearance,
+    settingsAppearanceEffects = R.string.settings_appearance_effects,
+    settingsAppearanceEffectsBlur = R.string.settings_appearance_effects_blur,
+    settingsAppearanceEffectsBlurDescription = R.string.settings_appearance_effects_blur_description,
     settingsAppearanceEffectsBottomGradient = null,
     settingsAppearanceEffectsBottomGradientDescription = null,
     settingsExperimental = R.string.settings_experimental,

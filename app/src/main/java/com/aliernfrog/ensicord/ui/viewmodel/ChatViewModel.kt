@@ -23,7 +23,9 @@ class ChatViewModel(
     val topToastState: TopToastState,
     val prefs: PreferenceManager
 ) : ViewModel() {
-    lateinit var uiScope: CoroutineScope
+    var uiScope: CoroutineScope
+        get() = chatState.uiScope
+        set(value) { chatState.uiScope = value }
 
     val navigationBackStack
         get() = appState.navigationBackStack
