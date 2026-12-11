@@ -11,14 +11,13 @@ import com.aliernfrog.ensicord.TAG
 import com.aliernfrog.ensicord.data.BufferWrapper
 import com.aliernfrog.ensicord.domain.AppState
 import com.aliernfrog.ensicord.util.manager.PreferenceManager
-import com.google.gson.Gson
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
+import kotlinx.serialization.json.Json
 import java.net.URL
 
 class ReelsViewModel(
     private val appState: AppState,
-    private val gson: Gson,
     private val prefs: PreferenceManager
 ) : ViewModel() {
     val navigationBackStack
@@ -41,7 +40,7 @@ class ReelsViewModel(
             val wrappers = withContext(Dispatchers.IO) {
                 val url = URL("${prefs.reelsURL.value}?count=${count}")
                 val response = url.readText()
-                gson.fromJson(response, Array<BufferWrapper>::class.java)
+                Json.decodeFromString<Array<BufferWrapper>>(response)
             }
             buffers = wrappers.map { wrapper ->
                 wrapper.data.map { it.toByte() }.toByteArray()

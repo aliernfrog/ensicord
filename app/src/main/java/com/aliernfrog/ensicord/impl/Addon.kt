@@ -8,29 +8,22 @@ import com.aliernfrog.ensicord.data.AddonType
 import com.aliernfrog.ensicord.data.Channel
 import com.aliernfrog.ensicord.data.Message
 import com.aliernfrog.ensicord.enum.EnsicordEvent
+import com.aliernfrog.ensicord.repository.AddonRepository
 import com.dokar.quickjs.QuickJs
 import com.dokar.quickjs.binding.define
 import com.dokar.quickjs.binding.function
-import com.google.gson.Gson
 import io.github.aliernfrog.shared.di.getKoinInstance
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import java.net.URL
 
 class Addon(
-    val data: AddonJSON,
-    var isPartial: Boolean = false
+    val data: AddonJSON
 ) {
     private lateinit var engine: QuickJs
     val meta = data.meta
-    val url = "${meta.repo}/${meta.id}"
 
-    val thumbnailURL = meta.thumbnail?.let { thumbnailPath ->
-        "${meta.repo}/$thumbnailPath"
-    }
-
-    val generateLogMessage: (Any) -> String = {
-        "[Addon] $url: $it"
+    private val generateLogMessage: (Any) -> String = {
+        "[Addon] ${data.source?.url ?: data.meta.id}: $it"
     }
 
     suspend fun load(bridge: AddonBridge) {
@@ -111,13 +104,15 @@ class Addon(
 
     suspend fun checkUpdates(): AddonJSON? = withContext(Dispatchers.IO) {
         try {
-            val content = URL(url).readText()
-            val json = getKoinInstance<Gson>().fromJson(content, AddonJSON::class.java)
-            if (json.meta.type != meta.type) return@withContext null
-            Log.d(TAG, "existing ${data.loader} - new ${json.loader}")
-            when (json.meta.type) {
+            val addonRepository = getKoinInstance<AddonRepository>()
+            val updated = addonRepository.fetchFullAddon(
+                url = data.source!!.url,
+                repoURL = data.source.repoURL
+            )
+            if (updated.meta.type != meta.type) return@withContext null
+            when (updated.meta.type) {
                 AddonType.Dataset -> null // TODO
-                AddonType.Behavior -> if (json.loader != data.loader) json else null
+                AddonType.Behavior -> if (updated.loader != data.loader) updated else null
             }
         } catch (e: Exception) {
             Log.e(TAG, generateLogMessage("Failed to check for updates"), e)

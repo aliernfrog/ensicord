@@ -4,16 +4,15 @@ import com.aliernfrog.ensicord.BuildConfig
 import com.aliernfrog.ensicord.TAG
 import com.aliernfrog.ensicord.domain.AppState
 import com.aliernfrog.ensicord.domain.ChatState
+import com.aliernfrog.ensicord.repository.AddonRepository
 import com.aliernfrog.ensicord.util.manager.PreferenceManager
 import com.aliernfrog.toptoast.state.TopToastState
-import com.google.gson.Gson
 import io.github.aliernfrog.shared.impl.VersionManager
 import org.koin.core.module.dsl.singleOf
 import org.koin.dsl.module
 
 val appModule = module {
     singleOf(::PreferenceManager)
-    singleOf(::Gson)
 
     single {
         get<PreferenceManager>().let { prefs ->
@@ -31,6 +30,7 @@ val appModule = module {
         }
     }
 
+    singleOf(::AddonRepository)
     singleOf(::AppState)
     singleOf(::ChatState)
     single {

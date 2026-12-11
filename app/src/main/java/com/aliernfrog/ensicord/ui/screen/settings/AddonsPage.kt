@@ -27,6 +27,8 @@ import androidx.compose.material3.Text
 import androidx.compose.material3.TopAppBarDefaults
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.runtime.getValue
+import androidx.compose.runtime.remember
 import androidx.compose.runtime.rememberCoroutineScope
 import androidx.compose.ui.Alignment
 import androidx.compose.ui.Modifier
@@ -34,14 +36,16 @@ import androidx.compose.ui.draw.clip
 import androidx.compose.ui.platform.LocalUriHandler
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.dp
+import androidx.lifecycle.compose.collectAsStateWithLifecycle
 import coil3.compose.AsyncImage
 import com.aliernfrog.ensicord.R
+import com.aliernfrog.ensicord.data.AddonJSON
 import com.aliernfrog.ensicord.data.AddonType
-import com.aliernfrog.ensicord.impl.Addon
 import com.aliernfrog.ensicord.ui.theme.AppComponentShape
 import com.aliernfrog.ensicord.ui.viewmodel.AddonsViewModel
 import io.github.aliernfrog.shared.ui.component.AppScaffold
 import io.github.aliernfrog.shared.ui.component.AppSmallTopBarNoBlur
+import io.github.aliernfrog.shared.ui.component.expressive.ExpressiveSection
 import kotlinx.coroutines.launch
 import org.koin.androidx.compose.koinViewModel
 
@@ -52,6 +56,13 @@ fun AddonsPage(
     onNavigateBackRequest: () -> Unit
 ) {
     val scope = rememberCoroutineScope()
+    val addons by vm.addons.collectAsStateWithLifecycle()
+    val repoErrors by vm.repoErrors.collectAsStateWithLifecycle()
+    val fetching by vm.fetching.collectAsStateWithLifecycle()
+
+    val repoErrorsEntries = remember(repoErrors) {
+        repoErrors.entries.toList()
+    }
 
     LaunchedEffect(Unit) {
         vm.fetchAddons()
@@ -72,8 +83,8 @@ fun AddonsPage(
             modifier = Modifier
                 .fillMaxSize()
         ) {
-            if (vm.addons.isEmpty()) item {
-                if (vm.isFetching) LoadingIndicator(
+            if (addons.isEmpty()) item {
+                if (fetching) LoadingIndicator(
                     modifier = Modifier.padding(16.dp)
                 ) else Text(
                     text = stringResource(R.string.settings_addons_noAddons),
@@ -81,13 +92,46 @@ fun AddonsPage(
                 )
             }
 
-            items(vm.addons) {
+            items(addons) {
                 AddonCard(
                     addon = it,
                     onApplyRequest = {
-                        scope.launch { vm.applyAddon(it) }
+                        scope.launch { vm.fetchAndApplyAddon(it) }
                     }
                 )
+            }
+
+            if (repoErrors.isNotEmpty()) item {
+                ExpressiveSection(
+                    title = stringResource(R.string.settings_addons_repoErrors)
+                ) {  }
+            }
+
+            items(repoErrorsEntries) { [repoURL, exception] ->
+                Card(
+                    modifier = Modifier
+                        .padding(
+                            vertical = 8.dp,
+                            horizontal = 12.dp
+                        )
+                ) {
+                    Text(
+                        text = repoURL,
+                        style = MaterialTheme.typography.titleMedium,
+                        modifier = Modifier.padding(
+                            vertical = 4.dp,
+                            horizontal = 12.dp
+                        )
+                    )
+                    Text(
+                        text = remember { exception.message ?: "" },
+                        style = MaterialTheme.typography.bodyMedium,
+                        modifier = Modifier.padding(
+                            vertical = 4.dp,
+                            horizontal = 12.dp
+                        )
+                    )
+                }
             }
 
             item {
@@ -99,7 +143,7 @@ fun AddonsPage(
 
 @Composable
 private fun AddonCard(
-    addon: Addon,
+    addon: AddonJSON,
     onApplyRequest: () -> Unit
 ) {
     val uriHandler = LocalUriHandler.current

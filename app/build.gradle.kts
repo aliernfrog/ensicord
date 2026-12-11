@@ -3,6 +3,7 @@ import org.jetbrains.kotlin.gradle.dsl.JvmTarget
 plugins {
     alias(libs.plugins.android.application)
     alias(libs.plugins.kotlin.compose)
+    alias(libs.plugins.kotlin.serialization)
     alias(libs.plugins.aboutlibraries.android)
 }
 
@@ -100,11 +101,10 @@ dependencies {
     implementation(libs.aboutlibraries.compose.core)
     implementation(libs.coil)
     implementation(libs.coil.okhttp)
-    implementation(libs.ensi)
-    implementation(libs.gson)
     implementation(libs.koin)
     implementation(libs.pftool.shared.base)
     implementation(libs.quickjs.kt)
+    implementation(libs.serialization.json)
     implementation(libs.toptoast)
     implementation(libs.zoomable)
 

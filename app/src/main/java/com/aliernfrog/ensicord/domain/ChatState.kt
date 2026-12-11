@@ -11,7 +11,7 @@ import com.aliernfrog.ensicord.R
 import com.aliernfrog.ensicord.TAG
 import com.aliernfrog.ensicord.data.AddonBridge
 import com.aliernfrog.ensicord.data.AddonJSON
-import com.aliernfrog.ensicord.data.AddonMetadataJSON
+import com.aliernfrog.ensicord.data.AddonMetadata
 import com.aliernfrog.ensicord.data.AddonType
 import com.aliernfrog.ensicord.data.Channel
 import com.aliernfrog.ensicord.data.Message
@@ -21,21 +21,20 @@ import com.aliernfrog.ensicord.impl.Addon
 import com.aliernfrog.ensicord.util.extension.showSuccessToast
 import com.aliernfrog.ensicord.util.manager.PreferenceManager
 import com.aliernfrog.toptoast.state.TopToastState
-import com.google.gson.Gson
 import io.github.aliernfrog.shared.impl.ContextUtils
 import io.github.aliernfrog.shared.util.extension.showErrorToast
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
+import kotlinx.serialization.json.Json
 
 private val PLACEHOLDER_ADDON = Addon(AddonJSON(
-    meta = AddonMetadataJSON(
+    meta = AddonMetadata(
         id = "none",
         name = "None",
         description = "No behavior addon installed",
-        type = AddonType.Behavior,
-        repo = "Built-in"
+        type = AddonType.Behavior
     ),
     loader = """
         (ensicord) => {
@@ -52,8 +51,7 @@ private val PLACEHOLDER_ADDON = Addon(AddonJSON(
 class ChatState(
     private val contextUtils: ContextUtils,
     private val topToastState: TopToastState,
-    private val prefs: PreferenceManager,
-    private val gson: Gson
+    private val prefs: PreferenceManager
 ) {
     private val scope = CoroutineScope(SupervisorJob() + Dispatchers.IO)
     var behaviorAddon: Addon = PLACEHOLDER_ADDON
@@ -108,7 +106,7 @@ class ChatState(
             val appliedBehaviorAddonStr = prefs.appliedBehaviorAddon.value
             try {
                 if (appliedBehaviorAddonStr.isNotEmpty()) {
-                    val addonJson = gson.fromJson(appliedBehaviorAddonStr, AddonJSON::class.java)
+                    val addonJson = Json.decodeFromString<AddonJSON>(appliedBehaviorAddonStr)
                     behaviorAddon = Addon(addonJson)
                 }
                 behaviorAddon.load(bridge)
@@ -169,7 +167,7 @@ class ChatState(
                 AddonType.Behavior -> {
                     behaviorAddon.unload()
                     behaviorAddon = addon
-                    prefs.appliedBehaviorAddon.value = gson.toJson(addon.data)
+                    prefs.appliedBehaviorAddon.value = Json.encodeToString(addon.data)
                     behaviorAddon.load(bridge)
                 }
             }

@@ -66,6 +66,7 @@
     <string name="settings_addons_thumbnail">Addon thumbnail</string>
     <string name="settings_addons_behavior">This addon changes Ensi\'s behavior</string>
     <string name="settings_addons_noAddons">No addons available</string>
+    <string name="settings_addons_repoErrors">Repository errors</string>
     <string name="settings_addons_fetching">Fetching addon: %s</string>
     <string name="settings_addons_fetching_failed">Failed to fetch addon</string>
     <string name="settings_addons_apply_applied">Applied addon: %s</string>
