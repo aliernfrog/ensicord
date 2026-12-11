@@ -11,6 +11,7 @@ import androidx.compose.foundation.isSystemInDarkTheme
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
+import androidx.compose.ui.Modifier
 import androidx.compose.ui.platform.LocalView
 import androidx.core.splashscreen.SplashScreen.Companion.installSplashScreen
 import androidx.navigation3.runtime.entryProvider
@@ -25,12 +26,18 @@ import com.aliernfrog.ensicord.util.Destination
 import com.aliernfrog.ensicord.util.extension.removeLastIfMultiple
 import com.aliernfrog.ensicord.util.sharedString
 import com.aliernfrog.ensicord.util.slideTransitionMetadata
+import com.aliernfrog.toptoast.component.TopToast
 import com.aliernfrog.toptoast.component.TopToastHost
+import com.aliernfrog.toptoast.util.TopToastDefaults
+import dev.chrisbanes.haze.HazeInput
+import dev.chrisbanes.haze.hazeSource
+import dev.chrisbanes.haze.rememberHazeState
 import io.github.aliernfrog.shared.ui.component.util.AppContainer
 import io.github.aliernfrog.shared.ui.component.util.InsetsObserver
 import io.github.aliernfrog.shared.ui.screen.settings.SettingsDestination
 import io.github.aliernfrog.shared.util.LocalBlurEnabledValue
 import io.github.aliernfrog.shared.util.LocalSharedString
+import io.github.aliernfrog.shared.util.toggledHazeBlur
 import org.koin.androidx.viewmodel.ext.android.getViewModel
 
 class MainActivity : AppCompatActivity() {
@@ -49,6 +56,7 @@ class MainActivity : AppCompatActivity() {
                 EnsicordTheme(
                     darkTheme = vm.forceDarkTheme || shouldUseDarkTheme(vm.prefs.theme.value),
                     dynamicColors = vm.prefs.materialYou.value,
+                    pitchBlack = vm.prefs.pitchBlack.value,
                     content = content
                 )
             }
@@ -71,13 +79,16 @@ class MainActivity : AppCompatActivity() {
 
     @Composable
     fun App(vm: MainViewModel) {
+        val hazeState = rememberHazeState()
         val onNavigateBackRequest: () -> Unit = {
             vm.navigationBackStack.removeLastIfMultiple()
         }
 
         InsetsObserver()
 
-        AppContainer {
+        AppContainer(
+            modifier = Modifier.hazeSource(hazeState)
+        ) {
             NavDisplay(
                 backStack = vm.navigationBackStack,
                 transitionSpec = {
@@ -137,7 +148,20 @@ class MainActivity : AppCompatActivity() {
                 }
             )
 
-            TopToastHost(vm.topToastState)
+            TopToastHost(
+                state = vm.topToastState,
+                toast = { state ->
+                    TopToast(
+                        modifier = Modifier
+                            .toggledHazeBlur(
+                                containerColor = TopToastDefaults.containerColor,
+                                containerOpacity = 0.7f,
+                                input = HazeInput.Backdrop(hazeState)
+                            ),
+                        state = state
+                    )
+                }
+            )
         }
     }
 

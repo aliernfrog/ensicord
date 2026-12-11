@@ -2,9 +2,7 @@ package com.aliernfrog.ensicord.ui.theme
 
 import android.app.Activity
 import android.os.Build
-import androidx.annotation.StringRes
 import androidx.compose.foundation.isSystemInDarkTheme
-import androidx.compose.material3.ExperimentalMaterial3ExpressiveApi
 import androidx.compose.material3.MaterialExpressiveTheme
 import androidx.compose.material3.MotionScheme
 import androidx.compose.material3.darkColorScheme
@@ -18,16 +16,15 @@ import androidx.compose.ui.graphics.toArgb
 import androidx.compose.ui.platform.LocalContext
 import androidx.compose.ui.platform.LocalView
 import androidx.core.view.WindowCompat
-import com.aliernfrog.ensicord.R
 import com.aliernfrog.ensicord.ui.activity.MainActivity
 
 val supportsMaterialYou = Build.VERSION.SDK_INT >= Build.VERSION_CODES.S
 
-@OptIn(ExperimentalMaterial3ExpressiveApi::class)
 @Composable
 fun EnsicordTheme(
     darkTheme: Boolean = isSystemInDarkTheme(),
     dynamicColors: Boolean = true,
+    pitchBlack: Boolean = false,
     content: @Composable () -> Unit
 ) {
     val useDynamicColors = supportsMaterialYou && dynamicColors
@@ -36,6 +33,9 @@ fun EnsicordTheme(
         useDynamicColors && !darkTheme -> dynamicLightColorScheme(LocalContext.current)
         darkTheme -> darkColorScheme()
         else -> expressiveLightColorScheme()
+    }.let {
+        if (darkTheme && pitchBlack) it.copy(background = Color.Black, surface = Color.Black)
+        else it
     }
 
     val view = LocalView.current
@@ -69,11 +69,8 @@ fun EnsicordTheme(
     )
 }
 
-enum class Theme(
-    val int: Int,
-    @StringRes val label: Int
-) {
-    SYSTEM(0, R.string.settings_appearance_theme_system),
-    LIGHT(1, R.string.settings_appearance_theme_light),
-    DARK(2, R.string.settings_appearance_theme_dark)
+enum class Theme(val int: Int) {
+    SYSTEM(0),
+    LIGHT(1),
+    DARK(2)
 }
