@@ -24,13 +24,12 @@ import androidx.compose.foundation.layout.height
 import androidx.compose.foundation.layout.heightIn
 import androidx.compose.foundation.layout.imePadding
 import androidx.compose.foundation.layout.navigationBarsPadding
-import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
 import androidx.compose.foundation.lazy.LazyColumn
-import androidx.compose.foundation.lazy.itemsIndexed
+import androidx.compose.foundation.lazy.items
 import androidx.compose.foundation.rememberScrollState
 import androidx.compose.foundation.shape.CircleShape
 import androidx.compose.foundation.shape.RoundedCornerShape
@@ -61,7 +60,6 @@ import androidx.compose.material3.TooltipAnchorPosition
 import androidx.compose.material3.contentColorFor
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.LaunchedEffect
-import androidx.compose.runtime.derivedStateOf
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.remember
@@ -75,6 +73,8 @@ import androidx.compose.ui.graphics.Brush
 import androidx.compose.ui.graphics.Color
 import androidx.compose.ui.graphics.SolidColor
 import androidx.compose.ui.graphics.vector.rememberVectorPainter
+import androidx.compose.ui.layout.onSizeChanged
+import androidx.compose.ui.platform.LocalDensity
 import androidx.compose.ui.res.stringResource
 import androidx.compose.ui.unit.Dp
 import androidx.compose.ui.unit.DpSize
@@ -83,7 +83,6 @@ import coil3.compose.AsyncImage
 import com.aliernfrog.ensicord.BuildConfig
 import com.aliernfrog.ensicord.R
 import com.aliernfrog.ensicord.ui.component.BasicIconButtonWithTooltip
-import com.aliernfrog.ensicord.ui.component.IMEVisibilityListener
 import com.aliernfrog.ensicord.ui.component.SquareButton
 import com.aliernfrog.ensicord.ui.component.chat.Message
 import com.aliernfrog.ensicord.ui.theme.AppRoundnessSize
@@ -235,14 +234,14 @@ fun ChatScreen(
 @OptIn(ExperimentalMaterial3Api::class)
 @Composable
 private fun ChatPanel(vm: ChatViewModel) {
+    val density = LocalDensity.current
     val hazeState = rememberHazeState()
     val scope = rememberCoroutineScope()
-    val lazyListLayoutInfo by remember { derivedStateOf { vm.lazyListState.layoutInfo } }
-    var imeVisible by remember { mutableStateOf(false) }
+    var chatInputBarHeight by remember { mutableStateOf(0.dp) }
 
     val surfaceColor = MaterialTheme.colorScheme.surface
     val edgeGradientColors = listOf(
-        surfaceColor, surfaceColor.copy(alpha = 0.9f), Color.Transparent
+        surfaceColor, surfaceColor.copy(alpha = 0.8f), Color.Transparent
     )
 
     @Composable
@@ -260,15 +259,6 @@ private fun ChatPanel(vm: ChatViewModel) {
     LaunchedEffect(vm.chosenChannel.messages.size) {
         vm.lazyListState.animateScrollToItem(0)
     }
-
-    IMEVisibilityListener { isIMEVisible ->
-        imeVisible = isIMEVisible
-        if (isIMEVisible) scope.launch {
-            vm.lastMessageShownWithoutIME?.let { index ->
-                vm.lazyListState.animateScrollToItem(index)
-            }
-        }
-    }
     
     Scaffold(
         topBar = {
@@ -281,7 +271,7 @@ private fun ChatPanel(vm: ChatViewModel) {
                         colors = edgeGradientColors
                     ))
                     .padding(
-                        start = 12.dp, end = 12.dp, top = 16.dp
+                        start = 12.dp, end = 12.dp
                     )
                     .statusBarsPadding()
             ) {
@@ -332,127 +322,158 @@ private fun ChatPanel(vm: ChatViewModel) {
                 }
             }
         },
-        bottomBar = {
-            Row(
-                modifier = Modifier
-                    .background(Brush.verticalGradient(
-                        colors = edgeGradientColors.reversed()
-                    ))
-                    .navigationBarsPadding()
-                    .imePadding()
-                    .padding(horizontal = 12.dp),
-                verticalAlignment = Alignment.CenterVertically
-            ) {
-                ChatTextInput(
-                    state = vm.chatInputState,
-                    hazeState = hazeState,
-                    blurStyle = bottomBlurStyle,
-                    enabled = !vm.chosenChannel.readOnly,
-                    modifier = Modifier.weight(1f)
-                )
-
-                Spacer(Modifier.width(4.dp))
-
-                Crossfade(targetState = vm.chatInputState.text.isNotBlank()) { enabled ->
-                    val containerColor by animateColorAsState(
-                        if (enabled) MaterialTheme.colorScheme.primary
-                        else MaterialTheme.colorScheme.surfaceContainer
-                    )
-                    val contentColor by animateColorAsState(
-                        if (enabled) MaterialTheme.colorScheme.onPrimary
-                        else MaterialTheme.colorScheme.onSurface
-                    )
-
-                    BasicIconButtonWithTooltip(
-                        icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.Send),
-                        contentDescription = stringResource(R.string.chat_textInput_send),
-                        containerColor = Color.Transparent,
-                        contentColor = contentColor,
-                        enabled = enabled,
-                        containerSize = DpSize(44.dp, 44.dp),
-                        onClick = {
-                            vm.sendMessageFromUserInput()
-                        },
-                        modifier = Modifier
-                            .clip(CircleShape)
-                            .toggledHazeBlur(
-                                containerColor = containerColor,
-                                containerOpacity = 0.9f,
-                                input = HazeInput.Backdrop(hazeState),
-                                style = bottomBlurStyle
-                            )
-                    )
-                }
-            }
-        },
-        floatingActionButton = {
-            AnimatedVisibility(
-                visible = !vm.lazyListState.isAtBeginning(),
-                modifier = Modifier.padding(16.dp).offset(x = 16.dp, y = 16.dp),
-                enter = fadeIn() + slideInVertically(),
-                exit = fadeOut() + slideOutVertically()
-            ) {
-                SmallFloatingActionButton(
-                    onClick = { scope.launch {
-                        vm.lazyListState.animateScrollToItem(0)
-                    } },
-                    shape = RoundedCornerShape(12.dp),
-                    containerColor = MaterialTheme.colorScheme.surfaceContainer,
-                    contentColor = MaterialTheme.colorScheme.onSurface
-                ) {
-                    Icon(
-                        imageVector = Icons.Default.KeyboardArrowDown,
-                        contentDescription = stringResource(R.string.chat_jumpToBottom)
-                    )
-                }
-            }
-        },
         modifier = Modifier
             .imePadding()
             .fillMaxSize()
     ) { paddingValues ->
-        LazyColumn(
-            state = vm.lazyListState,
-            verticalArrangement = Arrangement.aligned(Alignment.Bottom),
-            reverseLayout = true,
-            modifier = Modifier
-                .fillMaxSize()
-                .hazeSource(hazeState)
-        ) {
-            item {
-                Spacer(Modifier.height(paddingValues.calculateTopPadding()))
+        Box {
+            LazyColumn(
+                state = vm.lazyListState,
+                verticalArrangement = Arrangement.aligned(Alignment.Bottom),
+                reverseLayout = true,
+                modifier = Modifier
+                    .fillMaxSize()
+                    .hazeSource(hazeState)
+            ) {
+                item {
+                    Spacer(Modifier.height(
+                        chatInputBarHeight + 8.dp
+                    ))
+                }
+
+                items(vm.chosenChannel.messages.reversed()) { message ->
+                    Message(
+                        message = message,
+                        modifier = Modifier
+                            .fillMaxWidth()
+                            .combinedClickable { /* TODO */ }
+                            .padding(
+                                horizontal = 12.dp
+                            )
+                    )
+                }
+
+                item {
+                    Text(
+                        text = stringResource(R.string.chat_beginning)
+                            .replace("{CHANNEL}", "#"+vm.chosenChannel.name),
+                        style = MaterialTheme.typography.headlineSmallEmphasized,
+                        modifier = Modifier
+                            .padding(16.dp)
+                            .padding(bottom = 56.dp)
+                    )
+                }
+
+                item {
+                    Spacer(Modifier.height(
+                        paddingValues.calculateTopPadding()
+                    ))
+                }
             }
 
-            itemsIndexed(vm.chosenChannel.messages.reversed()) { index, message ->
-                if (!imeVisible && lazyListLayoutInfo.visibleItemsInfo.firstOrNull()?.index == index)
-                    vm.lastMessageShownWithoutIME = index
-                Message(
-                    message = message,
+            Column(
+                modifier = Modifier.align(Alignment.BottomCenter)
+            ) {
+                AnimatedVisibility(
+                    visible = !vm.lazyListState.isAtBeginning(),
+                    enter = fadeIn() + slideInVertically(),
+                    exit = fadeOut() + slideOutVertically(),
                     modifier = Modifier
-                        .fillMaxWidth()
-                        .combinedClickable { /* TODO */ }
-                        .padding(
-                            horizontal = 12.dp
+                        .align(Alignment.End)
+                        .padding(12.dp),
+                ) {
+                    SmallFloatingActionButton(
+                        onClick = { scope.launch {
+                            vm.lazyListState.animateScrollToItem(0)
+                        } },
+                        shape = RoundedCornerShape(12.dp),
+                        containerColor = MaterialTheme.colorScheme.surfaceContainer,
+                        contentColor = MaterialTheme.colorScheme.onSurface
+                    ) {
+                        Icon(
+                            imageVector = Icons.Default.KeyboardArrowDown,
+                            contentDescription = stringResource(R.string.chat_jumpToBottom)
                         )
+                    }
+                }
+
+                ChatInputBar(
+                    hazeState = hazeState,
+                    bottomBlurStyle = bottomBlurStyle,
+                    edgeGradientColors = edgeGradientColors,
+                    chatInputState = vm.chatInputState,
+                    chatInputEnabled = !vm.chosenChannel.readOnly,
+                    onSendMessageRequest = { vm.sendMessageFromUserInput() },
+                    modifier = Modifier.onSizeChanged {
+                        chatInputBarHeight = with(density) {
+                            it.height.toDp()
+                        }
+                    }
                 )
             }
+        }
+    }
+}
 
-            item {
-                Text(
-                    text = stringResource(R.string.chat_beginning)
-                        .replace("{CHANNEL}", "#"+vm.chosenChannel.name),
-                    style = MaterialTheme.typography.headlineSmallEmphasized,
-                    modifier = Modifier
-                        .padding(16.dp)
-                        .padding(bottom = 56.dp)
-                )
-            }
+@OptIn(ExperimentalMaterial3Api::class)
+@Composable
+private fun ChatInputBar(
+    hazeState: HazeState,
+    bottomBlurStyle: HazeBlurStyle,
+    edgeGradientColors: List<Color>,
+    chatInputState: TextFieldState,
+    chatInputEnabled: Boolean,
+    onSendMessageRequest: () -> Unit,
+    modifier: Modifier = Modifier
+) {
+    Row(
+        modifier = modifier
+            .background(Brush.verticalGradient(
+                colors = edgeGradientColors.reversed()
+            ))
+            .padding(
+                start = 12.dp, end = 12.dp, bottom = 12.dp
+            )
+            .navigationBarsPadding(),
+        verticalAlignment = Alignment.CenterVertically
+    ) {
+        ChatTextInput(
+            state = chatInputState,
+            hazeState = hazeState,
+            blurStyle = bottomBlurStyle,
+            enabled = chatInputEnabled,
+            modifier = Modifier.weight(1f)
+        )
 
-            item {
-                Spacer(Modifier.padding(
-                    bottom = paddingValues.calculateBottomPadding()
-                ))
-            }
+        Spacer(Modifier.width(4.dp))
+
+        Crossfade(targetState = chatInputState.text.isNotBlank()) { enabled ->
+            val containerColor by animateColorAsState(
+                if (enabled) MaterialTheme.colorScheme.primary
+                else MaterialTheme.colorScheme.surfaceContainer
+            )
+            val contentColor by animateColorAsState(
+                if (enabled) MaterialTheme.colorScheme.onPrimary
+                else MaterialTheme.colorScheme.onSurface
+            )
+
+            BasicIconButtonWithTooltip(
+                icon = rememberVectorPainter(Icons.AutoMirrored.Rounded.Send),
+                contentDescription = stringResource(R.string.chat_textInput_send),
+                containerColor = Color.Transparent,
+                contentColor = contentColor,
+                enabled = enabled,
+                containerSize = DpSize(44.dp, 44.dp),
+                onClick = onSendMessageRequest,
+                modifier = Modifier
+                    .clip(CircleShape)
+                    .toggledHazeBlur(
+                        containerColor = containerColor,
+                        containerOpacity = 0.9f,
+                        input = HazeInput.Backdrop(hazeState),
+                        style = bottomBlurStyle
+                    )
+            )
         }
     }
 }

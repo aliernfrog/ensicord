@@ -23,6 +23,7 @@ import com.aliernfrog.ensicord.util.manager.PreferenceManager
 import com.aliernfrog.toptoast.state.TopToastState
 import io.github.aliernfrog.shared.impl.ContextUtils
 import io.github.aliernfrog.shared.util.extension.showErrorToast
+import io.github.aliernfrog.shared.util.extension.showReportableErrorToast
 import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
@@ -133,7 +134,7 @@ class ChatState(
     suspend fun checkAddonUpdates() {
         val updatedJson = behaviorAddon.checkUpdates() ?: return
         topToastState.showToast(
-            text = contextUtils.getString(R.string.chat_addon_update)
+            text = contextUtils.getString(R.string.addon_update)
                 .format(behaviorAddon.meta.name),
             icon = Icons.Default.Update,
             duration = 15000,
@@ -141,18 +142,18 @@ class ChatState(
             onToastClick = { scope.launch {
                 try {
                     topToastState.showToast(
-                        text = R.string.chat_addon_updating,
+                        text = R.string.addon_update_updating,
                         icon = Icons.Default.Update
                     )
                     applyAddon(Addon(updatedJson))
                     topToastState.showSuccessToast(
-                        text = contextUtils.getString(R.string.chat_addon_updated)
+                        text = contextUtils.getString(R.string.addon_update_updated)
                             .format(updatedJson.meta.name)
                     )
                 } catch (e: Exception) {
                     Log.e(TAG, "checkAddonUpdates: Failed to update addon ${updatedJson.loader}", e)
                     topToastState.showErrorToast(
-                        text = contextUtils.getString(R.string.chat_addon_failedToUpdate)
+                        text = contextUtils.getString(R.string.addon_update_failed)
                             .format(updatedJson.meta.name)
                     )
                 }
@@ -184,16 +185,31 @@ class ChatState(
     }
 
     private fun dispatchEvent(event: EnsicordEvent, vararg args: Any) {
+        var responsibleUser: User?
+
         when (event) {
             EnsicordEvent.MessageSent -> {
                 val message = args[0] as Message
                 val channel = args[1] as Channel
+                responsibleUser = message.author
                 channel.messages.add(message)
             }
         }
 
+        if (!event.dispatchToBots || responsibleUser.bot) return
+
         scope.launch {
-            behaviorAddon.onEvent(event, *args)
+            try {
+                behaviorAddon.onEvent(event, *args)
+            } catch (e: Exception) {
+                Log.e(TAG, "Failed to dispatch ${event.name} to addon ${behaviorAddon.data.source?.url}", e)
+                topToastState.showReportableErrorToast(
+                    text = contextUtils.getString(R.string.addon_event_failed)
+                        .format(behaviorAddon.meta.name),
+                    throwable = e,
+                    duration = 15_000
+                )
+            }
         }
     }
 }

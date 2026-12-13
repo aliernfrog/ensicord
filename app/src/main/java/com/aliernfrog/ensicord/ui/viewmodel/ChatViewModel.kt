@@ -7,7 +7,6 @@ import androidx.compose.material3.DrawerState
 import androidx.compose.material3.DrawerValue
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableIntStateOf
-import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import com.aliernfrog.ensicord.data.Channel
@@ -47,8 +46,6 @@ class ChatViewModel(
         set(value) {
             chosenChannelIndex = chatState.channels.indexOfFirst { it == value }
         }
-
-    var lastMessageShownWithoutIME by mutableStateOf<Int?>(null)
 
     fun sendMessageFromUserInput() {
         if (chosenChannel.readOnly) return
