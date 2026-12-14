@@ -39,7 +39,7 @@ fun Message(
             model = message.author.avatarModel,
             contentDescription = null,
             modifier = Modifier
-                .padding(end = 6.dp)
+                .padding(end = 4.dp)
                 .size(42.dp)
                 .clip(CircleShape)
         )
