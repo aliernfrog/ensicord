@@ -5,12 +5,12 @@ import com.aliernfrog.ensicord.TAG
 import com.aliernfrog.ensicord.data.AddonJSON
 import com.aliernfrog.ensicord.data.AddonMetadata
 import com.aliernfrog.ensicord.data.attachSource
+import com.aliernfrog.ensicord.data.serializer.json
 import com.aliernfrog.ensicord.util.manager.PreferenceManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.flow.MutableStateFlow
 import kotlinx.coroutines.flow.asStateFlow
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
 import java.net.URL
 
 class AddonRepository(
@@ -51,7 +51,7 @@ class AddonRepository(
 
     suspend fun fetchFullAddon(url: String, repoURL: String): AddonJSON = withContext(Dispatchers.IO) {
         val response = URL(url).readText()
-        Json.decodeFromString<AddonJSON>(response)
+        json.decodeFromString<AddonJSON>(response)
             .attachSource(repoURL = repoURL)
     }
 
@@ -60,7 +60,7 @@ class AddonRepository(
     ): List<AddonJSON> = withContext(Dispatchers.IO) {
         val response = URL("$repoURL/all").readText()
         val allUrls = mutableListOf<String>()
-        Json.decodeFromString<List<AddonMetadata>>(response).map {
+        json.decodeFromString<List<AddonMetadata>>(response).map {
             val addon = AddonJSON(meta = it)
                 .attachSource(repoURL = repoURL)
             allUrls.add(addon.source!!.url)

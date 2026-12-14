@@ -5,8 +5,11 @@ import androidx.compose.material.icons.Icons
 import androidx.compose.material.icons.filled.Update
 import androidx.compose.runtime.getValue
 import androidx.compose.runtime.mutableStateListOf
+import androidx.compose.runtime.mutableStateMapOf
 import androidx.compose.runtime.mutableStateOf
 import androidx.compose.runtime.setValue
+import androidx.compose.runtime.snapshots.SnapshotStateList
+import androidx.compose.runtime.toMutableStateList
 import com.aliernfrog.ensicord.R
 import com.aliernfrog.ensicord.TAG
 import com.aliernfrog.ensicord.data.AddonBridge
@@ -16,8 +19,10 @@ import com.aliernfrog.ensicord.data.AddonType
 import com.aliernfrog.ensicord.data.Channel
 import com.aliernfrog.ensicord.data.Message
 import com.aliernfrog.ensicord.data.User
+import com.aliernfrog.ensicord.data.serializer.json
 import com.aliernfrog.ensicord.enum.EnsicordEvent
 import com.aliernfrog.ensicord.impl.Addon
+import com.aliernfrog.ensicord.repository.ChannelRepository
 import com.aliernfrog.ensicord.util.extension.showSuccessToast
 import com.aliernfrog.ensicord.util.manager.PreferenceManager
 import com.aliernfrog.toptoast.state.TopToastState
@@ -28,8 +33,8 @@ import kotlinx.coroutines.CoroutineScope
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.SupervisorJob
 import kotlinx.coroutines.launch
-import kotlinx.serialization.json.Json
 
+// TODO replace this with prebuilt Ensi addon
 private val PLACEHOLDER_ADDON = Addon(AddonJSON(
     meta = AddonMetadata(
         id = "none",
@@ -52,6 +57,7 @@ private val PLACEHOLDER_ADDON = Addon(AddonJSON(
 class ChatState(
     private val contextUtils: ContextUtils,
     private val topToastState: TopToastState,
+    private val channelRepository: ChannelRepository,
     private val prefs: PreferenceManager
 ) {
     lateinit var uiScope: CoroutineScope
@@ -72,12 +78,9 @@ class ChatState(
         avatarModel = R.drawable.user
     ))
 
-    val channels = mutableStateListOf(
-        Channel("general"),
-        Channel("offtopic"),
-        Channel("news", readOnly = true),
-        Channel("starboard", readOnly = true)
-    )
+    var loadingChannels by mutableStateOf(false)
+    val channels = mutableStateMapOf<String, Channel?>()
+    val messages = mutableStateMapOf<String, SnapshotStateList<Message>>()
 
     val bridge = AddonBridge(
         ensi = AddonBridge.Companion.UserBridge(
@@ -96,20 +99,27 @@ class ChatState(
             topToastState.showToast(it)
         },
         sendMessage = { channelName, content ->
-            sendMessage(
-                message = content,
-                author = ensi,
-                channel = channels.find { it.name == channelName }!!
-            )
+            channels[channelName]?.let {
+                sendMessage(
+                    message = content,
+                    author = ensi,
+                    channel = it
+                )
+            }
         }
     )
 
     init {
         scope.launch {
+            loadChannels()
+            if (channels.isEmpty() && prefs.isFirstRun.value) addChannel(
+                channelName = contextUtils.getString(R.string.chat_initialChannel_name)
+            )
+
             val appliedBehaviorAddonStr = prefs.appliedBehaviorAddon.value
             try {
                 if (appliedBehaviorAddonStr.isNotEmpty()) {
-                    val addonJson = Json.decodeFromString<AddonJSON>(appliedBehaviorAddonStr)
+                    val addonJson = json.decodeFromString<AddonJSON>(appliedBehaviorAddonStr)
                     behaviorAddon = Addon(addonJson)
                 }
                 behaviorAddon.load(bridge)
@@ -170,7 +180,7 @@ class ChatState(
                 AddonType.Behavior -> {
                     behaviorAddon.unload()
                     behaviorAddon = addon
-                    prefs.appliedBehaviorAddon.value = Json.encodeToString(addon.data)
+                    prefs.appliedBehaviorAddon.value = json.encodeToString(addon.data)
                     behaviorAddon.load(bridge)
                 }
             }
@@ -184,6 +194,42 @@ class ChatState(
         }
     }
 
+    suspend fun saveChannel(channelName: String) {
+        try {
+            val channelWithMessages = channels[channelName]!!.copy(
+                messages = messages[channelName]!!
+            )
+            channelRepository.saveChannel(channelWithMessages)
+        } catch (e: Exception) {
+            Log.e(TAG, "ChatState/saveChannels: Failed to save channels", e)
+            topToastState.showReportableErrorToast(
+                text = R.string.chat_failedToSave,
+                throwable = e
+            )
+        }
+    }
+
+    private suspend fun addChannel(channelName: String) {
+        val channel = Channel(channelName)
+        channels[channelName] = channel
+        messages[channelName] = mutableStateListOf()
+        saveChannel(channelName)
+    }
+
+    private suspend fun loadChannels() {
+        loadingChannels = true
+        val loadedChannels = channelRepository.loadChannels()
+        loadedChannels.forEach { [id, channel] ->
+            if (channel != null) channels.remove(id)
+            channels[channel?.name ?: id] = channel?.copy(
+                messages = emptyList()
+            )
+            if (!messages.contains(id) && channel != null)
+                messages[id] = channel.messages.toMutableStateList()
+        }
+        loadingChannels = false
+    }
+
     private fun dispatchEvent(event: EnsicordEvent, vararg args: Any) {
         var responsibleUser: User?
 
@@ -192,7 +238,7 @@ class ChatState(
                 val message = args[0] as Message
                 val channel = args[1] as Channel
                 responsibleUser = message.author
-                channel.messages.add(message)
+                messages.getOrDefault(channel.name, null)?.add(message)
             }
         }
 
@@ -202,7 +248,7 @@ class ChatState(
             try {
                 behaviorAddon.onEvent(event, *args)
             } catch (e: Exception) {
-                Log.e(TAG, "Failed to dispatch ${event.name} to addon ${behaviorAddon.data.source?.url}", e)
+                Log.e(TAG, "Failed to dispatch ${event.name} event to addon ${behaviorAddon.data.source?.url}", e)
                 topToastState.showReportableErrorToast(
                     text = contextUtils.getString(R.string.addon_event_failed)
                         .format(behaviorAddon.meta.name),

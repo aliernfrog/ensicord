@@ -5,6 +5,7 @@ import com.aliernfrog.ensicord.TAG
 import com.aliernfrog.ensicord.domain.AppState
 import com.aliernfrog.ensicord.domain.ChatState
 import com.aliernfrog.ensicord.repository.AddonRepository
+import com.aliernfrog.ensicord.repository.ChannelRepository
 import com.aliernfrog.ensicord.util.manager.PreferenceManager
 import com.aliernfrog.toptoast.state.TopToastState
 import io.github.aliernfrog.shared.impl.VersionManager
@@ -31,6 +32,8 @@ val appModule = module {
     }
 
     singleOf(::AddonRepository)
+    singleOf(::ChannelRepository)
+
     singleOf(::AppState)
     singleOf(::ChatState)
     single {

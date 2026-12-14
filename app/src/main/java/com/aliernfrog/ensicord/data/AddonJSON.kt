@@ -24,6 +24,7 @@ data class AddonJSON(
 }
 
 @Serializable
+@JsonIgnoreUnknownKeys
 data class AddonMetadata(
     val id: String,
     val name: String,

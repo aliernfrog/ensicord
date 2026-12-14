@@ -14,12 +14,17 @@ class PreferenceManager(context: Context) : BasePreferenceManager(
     var pitchBlack = booleanPreference("pitch_black", false)
     var blur = booleanPreference("blur", false)
 
+    // Chat customization
     var userName = stringPreference("user_name", "Somemaus")
 
-    val experimentalOptionsEnabled = booleanPreference("experimental_options_enabled", false)
+    // Other prefs
     val autoCheckUpdates = booleanPreference("auto_updates", true)
-    val appliedBehaviorAddon = stringPreference("applied_behavior_addon", "", experimental = true)
+
+    // Other technical prefs
+    val experimentalOptionsEnabled = booleanPreference("experimental_options_enabled", false)
+    val isFirstRun = booleanPreference("is_first_run", true, experimental = true, includeInDebugInfo = false)
     val addonRepos = stringPreference("addon_repo_urls", "https://aliernfrog.github.io/ensicord-addons", experimental = true, includeInDebugInfo = false)
     val reelsURL = stringPreference("reels_url", "", experimental = true, includeInDebugInfo = false)
     val releasesURL = stringPreference("releases_url", defaultReleasesURL, experimental = true, includeInDebugInfo = false)
+    val appliedBehaviorAddon = stringPreference("applied_behavior_addon", "", experimental = true)
 }

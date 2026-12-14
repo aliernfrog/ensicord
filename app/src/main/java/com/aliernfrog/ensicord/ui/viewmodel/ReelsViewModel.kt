@@ -9,11 +9,11 @@ import androidx.compose.runtime.setValue
 import androidx.lifecycle.ViewModel
 import com.aliernfrog.ensicord.TAG
 import com.aliernfrog.ensicord.data.BufferWrapper
+import com.aliernfrog.ensicord.data.serializer.json
 import com.aliernfrog.ensicord.domain.AppState
 import com.aliernfrog.ensicord.util.manager.PreferenceManager
 import kotlinx.coroutines.Dispatchers
 import kotlinx.coroutines.withContext
-import kotlinx.serialization.json.Json
 import java.net.URL
 
 class ReelsViewModel(
@@ -40,13 +40,13 @@ class ReelsViewModel(
             val wrappers = withContext(Dispatchers.IO) {
                 val url = URL("${prefs.reelsURL.value}?count=${count}")
                 val response = url.readText()
-                Json.decodeFromString<Array<BufferWrapper>>(response)
+                json.decodeFromString<Array<BufferWrapper>>(response)
             }
             buffers = wrappers.map { wrapper ->
                 wrapper.data.map { it.toByte() }.toByteArray()
             }.toTypedArray()
         } catch (e: Exception) {
-            Log.d(TAG, "fetchImagesFromAPI: failed to fetch from API", e)
+            Log.e(TAG, "fetchImagesFromAPI: failed to fetch from API", e)
         }
         fetching = false
         return buffers

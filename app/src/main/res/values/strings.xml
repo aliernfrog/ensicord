@@ -23,6 +23,8 @@
     <string name="info_deleteQuestion">Are you sure you want to delete {NAME}?</string>
 
     <string name="avatar">Avatar</string>
+    <string name="chat_initialChannel_name">general</string>
+    <string name="chat_failedToSave">Failed to save chat history! Tap to view details</string>
     <string name="chat_menu">Menu</string>
     <string name="chat_beginning">This is the beginning of {CHANNEL}</string>
     <string name="chat_jumpToBottom">Jump to latest message</string>

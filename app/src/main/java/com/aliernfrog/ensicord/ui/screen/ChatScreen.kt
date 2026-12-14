@@ -1,5 +1,6 @@
 package com.aliernfrog.ensicord.ui.screen
 
+import androidx.activity.compose.BackHandler
 import androidx.compose.animation.AnimatedVisibility
 import androidx.compose.animation.Crossfade
 import androidx.compose.animation.animateColorAsState
@@ -113,6 +114,18 @@ fun ChatScreen(
         "v" + BuildConfig.VERSION_NAME
     }
 
+    BackHandler(!vm.savedCurrentChannel) {
+        vm.saveCurrentChannel()
+    }
+
+    LaunchedEffect(vm.drawerState.currentValue) {
+        if (!vm.savedCurrentChannel) vm.saveCurrentChannel()
+    }
+
+    LaunchedEffect(vm.channels) {
+        if (vm.currentChannelKey == null) vm.currentChannelKey = vm.channels.keys.firstOrNull()
+    }
+
     ModalNavigationDrawer(
         drawerContent = {
             ModalDrawerSheet(
@@ -156,15 +169,15 @@ fun ChatScreen(
                         .verticalScroll(rememberScrollState())
                 ) {
                     Spacer(Modifier.height(12.dp))
-                    vm.channels.forEachIndexed { index, channel ->
-                        val selected = vm.chosenChannelIndex == index
+                    vm.channels.forEach { [key, channel] ->
+                        val selected = vm.currentChannelKey == key
                         NavigationDrawerItem(
-                            label = { Text(channel.name) },
+                            label = { Text(channel?.name ?: key) },
                             icon = { Icon(Icons.Default.Tag, null) },
                             selected = selected,
                             modifier = Modifier.padding(NavigationDrawerItemDefaults.ItemPadding),
                             onClick = { scope.launch {
-                                vm.chosenChannelIndex = index
+                                vm.currentChannelKey = key
                                 vm.drawerState.close()
                             } }
                         )
@@ -256,7 +269,7 @@ private fun ChatPanel(vm: ChatViewModel) {
         vm.uiScope = scope
     }
 
-    LaunchedEffect(vm.chosenChannel.messages.size) {
+    LaunchedEffect(vm.currentMessages) {
         vm.lazyListState.animateScrollToItem(0)
     }
     
@@ -315,7 +328,7 @@ private fun ChatPanel(vm: ChatViewModel) {
                         modifier = Modifier.padding(end = 4.dp)
                     )
                     Text(
-                        text = vm.chosenChannel.name,
+                        text = vm.currentChannel?.name ?: vm.currentChannelKey ?: "",
                         color = MaterialTheme.colorScheme.onSurface,
                         style = MaterialTheme.typography.titleLarge
                     )
@@ -341,7 +354,7 @@ private fun ChatPanel(vm: ChatViewModel) {
                     ))
                 }
 
-                items(vm.chosenChannel.messages.reversed()) { message ->
+                items(vm.currentMessages?.reversed() ?: emptyList()) { message ->
                     Message(
                         message = message,
                         modifier = Modifier
@@ -353,15 +366,17 @@ private fun ChatPanel(vm: ChatViewModel) {
                     )
                 }
 
-                item {
-                    Text(
-                        text = stringResource(R.string.chat_beginning)
-                            .replace("{CHANNEL}", "#"+vm.chosenChannel.name),
-                        style = MaterialTheme.typography.headlineSmallEmphasized,
-                        modifier = Modifier
-                            .padding(16.dp)
-                            .padding(bottom = 56.dp)
-                    )
+                vm.currentChannel?.let { currentChannel ->
+                    item {
+                        Text(
+                            text = stringResource(R.string.chat_beginning)
+                                .replace("{CHANNEL}", "#"+currentChannel.name),
+                            style = MaterialTheme.typography.headlineSmallEmphasized,
+                            modifier = Modifier
+                                .padding(16.dp)
+                                .padding(bottom = 56.dp)
+                        )
+                    }
                 }
 
                 item {
@@ -402,7 +417,9 @@ private fun ChatPanel(vm: ChatViewModel) {
                     bottomBlurStyle = bottomBlurStyle,
                     edgeGradientColors = edgeGradientColors,
                     chatInputState = vm.chatInputState,
-                    chatInputEnabled = !vm.chosenChannel.readOnly,
+                    chatInputEnabled = vm.currentChannel?.let {
+                        !it.readOnly
+                    } ?: false,
                     onSendMessageRequest = { vm.sendMessageFromUserInput() },
                     modifier = Modifier.onSizeChanged {
                         chatInputBarHeight = with(density) {
