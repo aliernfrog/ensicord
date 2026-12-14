@@ -33,6 +33,8 @@ android {
     }
 
     compileOptions {
+        // Desugaring required for java.time SDK 26 APIs, remove if minSdk is bumped to 26
+        isCoreLibraryDesugaringEnabled = true
         sourceCompatibility = JavaVersion.VERSION_11
         targetCompatibility = JavaVersion.VERSION_11
     }
@@ -91,6 +93,7 @@ dependencies {
     implementation(libs.androidx.navigation3.runtime)
     implementation(libs.androidx.navigation3.ui)
     implementation(libs.androidx.splashscreen)
+    coreLibraryDesugaring(libs.desugar.jdk.libs)
 
     implementation(libs.compose.ui)
     implementation(libs.compose.material)

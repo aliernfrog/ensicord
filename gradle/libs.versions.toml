@@ -8,6 +8,7 @@ androidx-ktx = "1.19.1"
 androidx-lifecycle = "2.11.1"
 androidx-navigation3-core = "1.2.2"
 androidx-splashscreen = "1.2.0"
+desugar-jdk-libs = "2.1.5"
 
 compose = "1.13.1"
 compose-material-icons = "1.7.8"
@@ -32,6 +33,7 @@ androidx-lifecycle-ktx = { group = "androidx.lifecycle", name = "lifecycle-runti
 androidx-navigation3-runtime = { group = "androidx.navigation3", name = "navigation3-runtime", version.ref = "androidx-navigation3-core" }
 androidx-navigation3-ui = { group = "androidx.navigation3", name = "navigation3-ui", version.ref = "androidx-navigation3-core" }
 androidx-splashscreen = { group = "androidx.core", name= "core-splashscreen", version.ref = "androidx-splashscreen" }
+desugar-jdk-libs = { group = "com.android.tools", name = "desugar_jdk_libs", version.ref = "desugar-jdk-libs" }
 
 compose-ui = { group = "androidx.compose.ui", name = "ui", version.ref = "compose" }
 compose-ui-tooling = { group = "androidx.compose.ui", name = "ui-tooling", version.ref = "compose" }

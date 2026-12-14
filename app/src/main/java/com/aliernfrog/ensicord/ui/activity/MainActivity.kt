@@ -8,6 +8,7 @@ import androidx.compose.animation.ContentTransform
 import androidx.compose.animation.fadeIn
 import androidx.compose.animation.fadeOut
 import androidx.compose.foundation.isSystemInDarkTheme
+import androidx.compose.foundation.layout.Box
 import androidx.compose.runtime.Composable
 import androidx.compose.runtime.CompositionLocalProvider
 import androidx.compose.runtime.LaunchedEffect
@@ -86,67 +87,69 @@ class MainActivity : AppCompatActivity() {
 
         InsetsObserver()
 
-        AppContainer(
-            modifier = Modifier.hazeSource(hazeState)
-        ) {
-            NavDisplay(
-                backStack = vm.navigationBackStack,
-                transitionSpec = {
-                    ContentTransform(
-                        slideIntoContainer(
-                            AnimatedContentTransitionScope.SlideDirection.Start
-                        ) + fadeIn(),
-                        slideOutOfContainer(
-                            AnimatedContentTransitionScope.SlideDirection.Start
-                        ) + fadeOut()
-                    )
-                },
-                popTransitionSpec = {
-                    ContentTransform(
-                        slideIntoContainer(
-                            AnimatedContentTransitionScope.SlideDirection.End
-                        ),
-                        slideOutOfContainer(
-                            AnimatedContentTransitionScope.SlideDirection.End
+        AppContainer {
+            Box(
+                modifier = Modifier.hazeSource(hazeState)
+            ) {
+                NavDisplay(
+                    backStack = vm.navigationBackStack,
+                    transitionSpec = {
+                        ContentTransform(
+                            slideIntoContainer(
+                                AnimatedContentTransitionScope.SlideDirection.Start
+                            ) + fadeIn(),
+                            slideOutOfContainer(
+                                AnimatedContentTransitionScope.SlideDirection.Start
+                            ) + fadeOut()
                         )
-                    )
-                },
-                predictivePopTransitionSpec = {
-                    ContentTransform(
-                        slideIntoContainer(
-                            AnimatedContentTransitionScope.SlideDirection.End
-                        ),
-                        slideOutOfContainer(
-                            AnimatedContentTransitionScope.SlideDirection.End
+                    },
+                    popTransitionSpec = {
+                        ContentTransform(
+                            slideIntoContainer(
+                                AnimatedContentTransitionScope.SlideDirection.End
+                            ),
+                            slideOutOfContainer(
+                                AnimatedContentTransitionScope.SlideDirection.End
+                            )
                         )
-                    )
-                },
-                entryProvider = entryProvider {
-                    entry<Destination.Chat> {
-                        ChatScreen()
-                    }
+                    },
+                    predictivePopTransitionSpec = {
+                        ContentTransform(
+                            slideIntoContainer(
+                                AnimatedContentTransitionScope.SlideDirection.End
+                            ),
+                            slideOutOfContainer(
+                                AnimatedContentTransitionScope.SlideDirection.End
+                            )
+                        )
+                    },
+                    entryProvider = entryProvider {
+                        entry<Destination.Chat> {
+                            ChatScreen()
+                        }
 
-                    entry<Destination.Reels> {
-                        ReelsScreen()
-                    }
+                        entry<Destination.Reels> {
+                            ReelsScreen()
+                        }
 
-                    entry<SettingsDestination>(
-                        metadata = slideTransitionMetadata
-                    ) { destination ->
-                        SettingsScreen(
-                            destination = destination,
-                            onNavigateBackRequest = onNavigateBackRequest,
-                            onNavigateRequest = { vm.navigationBackStack.add(it) },
-                            onCheckUpdatesRequest = {
-                                // TODO vm.checkUpdates(skipVersionCheck = skipVersionCheck)
-                            },
-                            onNavigateUpdatesScreenRequest = {
-                                // TODO vm.navigationBackStack.add(UpdateScreenDestination)
-                            }
-                        )
+                        entry<SettingsDestination>(
+                            metadata = slideTransitionMetadata
+                        ) { destination ->
+                            SettingsScreen(
+                                destination = destination,
+                                onNavigateBackRequest = onNavigateBackRequest,
+                                onNavigateRequest = { vm.navigationBackStack.add(it) },
+                                onCheckUpdatesRequest = {
+                                    // TODO vm.checkUpdates(skipVersionCheck = skipVersionCheck)
+                                },
+                                onNavigateUpdatesScreenRequest = {
+                                    // TODO vm.navigationBackStack.add(UpdateScreenDestination)
+                                }
+                            )
+                        }
                     }
-                }
-            )
+                )
+            }
 
             TopToastHost(
                 state = vm.topToastState,

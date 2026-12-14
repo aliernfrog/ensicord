@@ -7,7 +7,8 @@ import kotlinx.serialization.json.JsonIgnoreUnknownKeys
 @JsonIgnoreUnknownKeys
 data class Message(
     val author: User,
-    val content: String
+    val content: String,
+    val timestamp: Long = System.currentTimeMillis()
 ) {
     fun asJSObject() = """
         { author: ${author.asJSObject()}, content: "$content" }
